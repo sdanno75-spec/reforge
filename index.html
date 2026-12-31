@@ -136,6 +136,7 @@ select.in{background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%
 .exchip b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exchip.on{border-color:var(--lime)}
 .exchip.fin b{color:var(--lime)}
+.lnk{display:inline-flex;align-items:center;min-height:44px;color:var(--cyan);white-space:nowrap}
 .pin{border:1px solid rgba(198,241,53,.3);background:rgba(198,241,53,.06);border-radius:14px;padding:10px 6px 10px 14px}
 .stepper{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;align-items:center;gap:6px}
 .stp{height:66px;border-radius:18px;border:1px solid var(--line2);background:var(--card2);font-family:var(--numf);font-size:40px;font-weight:500;line-height:1;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
@@ -212,7 +213,7 @@ dialog::backdrop{background:rgba(3,5,8,.72)}
          4.Progression(目標重量)  5.AIService(メニュー判定)  6.サンプル
          7.画面部品  8.各画面  9.操作  10.起動
    ===================================================================== */
-const APP = { name: 'REFORGE', version: '1.3.0', updated: '2026-12-31', schema: 1 };
+const APP = { name: 'REFORGE', version: '1.4.0', updated: '2026-12-31', schema: 1 };
 
 /* ---------- 1. 共通 ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -291,8 +292,183 @@ const EX = [
   ['pushdown', 'トライセプスプレスダウン', 'arms', [], 0, 'ケーブル', 10, 60],
   ['crunch', 'アブドミナルクランチ', 'core', [], 0, 'マシン', 15, 60, 2.5, 10, 15],
   ['plank', 'プランク', 'core', [], 0, '自重', 0, 60, 0, 30, 60, 'sec'],
-  ['backext', 'バックエクステンション', 'core', ['glutes', 'back'], 0, '自重', 0, 60, 0, 10, 15]
+  ['backext', 'バックエクステンション', 'core', ['glutes', 'back'], 0, '自重', 0, 60, 0, 10, 15],
+  // v1.4.0 で追加
+  ['pushup', 'プッシュアップ', 'chest', ['shoulders', 'arms'], 1, '自重', 0, 60, 0, 8, 20],
+  ['kneepush', 'ひざつきプッシュアップ', 'chest', ['arms'], 1, '自重', 0, 60, 0, 8, 20],
+  ['widepush', 'ワイドプッシュアップ', 'chest', ['shoulders'], 1, '自重', 0, 60, 0, 8, 20],
+  ['incpush', 'インクラインプッシュアップ', 'chest', ['arms'], 1, '自重', 0, 60, 0, 8, 20],
+  ['decpush', 'ディクラインプッシュアップ', 'chest', ['shoulders', 'arms'], 1, '自重', 0, 60, 0, 8, 20],
+  ['incbench', 'インクラインベンチプレス', 'chest', ['shoulders', 'arms'], 1, 'バーベル', 20, 120, 2.5, 8, 12],
+  ['incdb', 'インクラインダンベルプレス', 'chest', ['shoulders', 'arms'], 1, 'ダンベル', 6, 90, 1, 8, 12],
+  ['dbfly', 'ダンベルフライ', 'chest', [], 0, 'ダンベル', 5, 60, 1, 10, 15],
+  ['incfly', 'インクラインダンベルフライ', 'chest', ['shoulders'], 0, 'ダンベル', 4, 60, 1, 10, 15],
+  ['pullover', 'ダンベルプルオーバー', 'chest', ['back'], 0, 'ダンベル', 8, 60, 1, 10, 15],
+  ['bentrow', 'ベントオーバーロウ', 'back', ['arms'], 1, 'バーベル', 20, 120, 2.5, 8, 12],
+  ['revrow', 'リバースグリップベントオーバーロウ', 'back', ['arms'], 1, 'バーベル', 20, 120, 2.5, 8, 12],
+  ['suprow', 'サポーテッドロウ', 'back', ['arms'], 1, 'ダンベル', 8, 90, 1, 8, 12],
+  ['straightpull', 'ストレートアームプルオーバー', 'back', ['chest'], 0, 'バーベル', 10, 60, 2.5, 10, 15],
+  ['pronepull', 'プローンラットプルダウン', 'back', [], 0, '自重', 0, 60, 0, 10, 20],
+  ['invrow', 'テーブルインバーテッドロウ', 'back', ['arms'], 1, '自重', 0, 90, 0, 6, 15],
+  ['shrug', 'ダンベルシュラッグ', 'back', ['shoulders'], 0, 'ダンベル', 10, 60, 1, 10, 15],
+  ['farmer', 'ファーマーズウォーク', 'back', ['core', 'arms'], 0, 'ダンベル', 10, 90, 1, 30, 60, 'sec'],
+  ['bwsquat', '自重スクワット', 'legs', ['glutes'], 1, '自重', 0, 60, 0, 15, 30],
+  ['dbsquat', 'ダンベルスクワット', 'legs', ['glutes', 'core'], 1, 'ダンベル', 8, 90, 1, 10, 15],
+  ['goblet', 'ゴブレットスクワット', 'legs', ['glutes', 'core'], 1, 'ダンベル', 8, 90, 1, 10, 15],
+  ['frontsq', 'フロントスクワット', 'legs', ['glutes', 'core'], 1, 'バーベル', 20, 180, 2.5, 8, 12],
+  ['splitsq', 'スプリットスクワット', 'legs', ['glutes'], 1, 'ダンベル', 5, 90, 1, 8, 12],
+  ['lunge', 'フォワードランジ', 'legs', ['glutes'], 1, '自重', 0, 60, 0, 10, 20],
+  ['revlunge', 'リバースランジ', 'legs', ['glutes'], 1, '自重', 0, 60, 0, 10, 20],
+  ['walklunge', 'ウォーキングランジ', 'legs', ['glutes', 'core'], 1, '自重', 0, 60, 0, 10, 20],
+  ['sidelunge', 'ラテラルランジ', 'legs', ['glutes'], 1, '自重', 0, 60, 0, 10, 20],
+  ['stepup', 'ステップアップ', 'legs', ['glutes'], 1, '自重', 0, 60, 0, 10, 20],
+  ['jumpsq', 'ジャンプスクワット', 'legs', ['glutes'], 1, '自重', 0, 90, 0, 8, 15],
+  ['calf', 'スタンディングカーフレイズ', 'legs', [], 0, 'ダンベル', 5, 60, 1, 12, 20],
+  ['onecalf', '片足カーフレイズ', 'legs', [], 0, '自重', 0, 60, 0, 10, 20],
+  ['adduct', 'ヒップアダクション（横向き）', 'legs', [], 0, '自重', 0, 60, 0, 12, 20],
+  ['widesq', 'ワイドスタンススクワット', 'glutes', ['legs'], 1, 'バーベル', 20, 120, 2.5, 8, 12],
+  ['widedl', 'ワイドスタンスデッドリフト', 'glutes', ['legs', 'back'], 1, 'バーベル', 30, 180, 2.5, 6, 10],
+  ['dbdl', 'ダンベルデッドリフト', 'glutes', ['legs', 'back'], 1, 'ダンベル', 10, 120, 1, 8, 12],
+  ['onerdl', '片足ルーマニアンデッドリフト', 'glutes', ['legs'], 1, '自重', 0, 60, 0, 8, 15],
+  ['goodmorning', 'グッドモーニング', 'glutes', ['legs', 'back'], 0, 'バーベル', 15, 90, 2.5, 10, 15],
+  ['kbswing', 'スイング', 'glutes', ['legs', 'core'], 1, 'ダンベル', 8, 90, 1, 12, 20],
+  ['hiplift', 'ヒップリフト', 'glutes', ['legs'], 0, '自重', 0, 60, 0, 12, 20],
+  ['onehiplift', '片足ヒップリフト', 'glutes', ['legs'], 0, '自重', 0, 60, 0, 8, 15],
+  ['froglift', 'フロッグヒップリフト', 'glutes', [], 0, '自重', 0, 60, 0, 12, 20],
+  ['backkick', 'バックキック', 'glutes', [], 0, '自重', 0, 60, 0, 12, 20],
+  ['clam', 'クラムシェル', 'glutes', [], 0, '自重', 0, 60, 0, 12, 20],
+  ['sideabd', 'ヒップアブダクション（横向き）', 'glutes', [], 0, '自重', 0, 60, 0, 12, 20],
+  ['dbshpress', 'ダンベルショルダープレス', 'shoulders', ['arms'], 1, 'ダンベル', 5, 90, 1, 8, 12],
+  ['arnold', 'アーノルドプレス', 'shoulders', ['arms'], 1, 'ダンベル', 5, 90, 1, 8, 12],
+  ['military', 'ミリタリープレス', 'shoulders', ['arms', 'core'], 1, 'バーベル', 15, 120, 2.5, 8, 12],
+  ['uprow', 'アップライトロウ', 'shoulders', ['back'], 1, 'バーベル', 15, 90, 2.5, 10, 15],
+  ['frontraise', 'フロントレイズ', 'shoulders', [], 0, 'ダンベル', 3, 60, 1, 12, 15],
+  ['rearraise', 'リアレイズ', 'shoulders', ['back'], 0, 'ダンベル', 3, 60, 1, 12, 15],
+  ['pike', 'パイクプッシュアップ', 'shoulders', ['arms'], 1, '自重', 0, 60, 0, 6, 15],
+  ['bbcurl', 'バーベルカール', 'arms', [], 0, 'バーベル', 10, 60, 2.5, 8, 12],
+  ['hammer', 'ハンマーカール', 'arms', [], 0, 'ダンベル', 5, 60, 1, 8, 12],
+  ['inccurl', 'インクラインアームカール', 'arms', [], 0, 'ダンベル', 4, 60, 1, 8, 12],
+  ['conc', 'コンセントレーションカール', 'arms', [], 0, 'ダンベル', 4, 60, 1, 10, 15],
+  ['preacher', 'プリチャーカール', 'arms', [], 0, 'バーベル', 10, 60, 2.5, 8, 12],
+  ['french', 'フレンチプレス', 'arms', [], 0, 'ダンベル', 6, 60, 1, 10, 15],
+  ['kickback', 'トライセップスキックバック', 'arms', [], 0, 'ダンベル', 3, 60, 1, 12, 15],
+  ['skull', 'スカルクラッシャー', 'arms', [], 0, 'バーベル', 10, 90, 2.5, 8, 12],
+  ['narrowbench', 'ナロウグリップベンチプレス', 'arms', ['chest'], 1, 'バーベル', 20, 120, 2.5, 8, 12],
+  ['dips', 'ベンチディップス', 'arms', ['chest', 'shoulders'], 1, '自重', 0, 60, 0, 8, 15],
+  ['diamond', 'ダイヤモンドプッシュアップ', 'arms', ['chest'], 1, '自重', 0, 60, 0, 6, 15],
+  ['wrist', 'リストカール', 'arms', [], 0, 'ダンベル', 4, 60, 1, 12, 20],
+  ['bwcrunch', 'クランチ（自重）', 'core', [], 0, '自重', 0, 60, 0, 12, 20],
+  ['situp', 'シットアップ', 'core', [], 0, '自重', 0, 60, 0, 10, 20],
+  ['revcrunch', 'リバースクランチ', 'core', [], 0, '自重', 0, 60, 0, 10, 20],
+  ['bicycle', 'バイシクルクランチ', 'core', [], 0, '自重', 0, 60, 0, 12, 30],
+  ['twistcrunch', 'ツイストクランチ', 'core', [], 0, '自重', 0, 60, 0, 12, 20],
+  ['legraise', 'レッグレイズ', 'core', [], 0, '自重', 0, 60, 0, 8, 15],
+  ['deadbug', 'デッドバグ', 'core', [], 0, '自重', 0, 60, 0, 10, 20],
+  ['birddog', 'バードドッグ', 'core', ['glutes', 'back'], 0, '自重', 0, 60, 0, 10, 20],
+  ['sideplank', 'サイドプランク', 'core', [], 0, '自重', 0, 60, 0, 20, 60, 'sec'],
+  ['mountain', 'マウンテンクライマー', 'core', ['legs'], 0, '自重', 0, 60, 0, 20, 40],
+  ['russian', 'ロシアンツイスト', 'core', [], 0, 'ダンベル', 4, 60, 1, 12, 20],
+  ['sidebend', 'ダンベルサイドベンド', 'core', [], 0, 'ダンベル', 6, 60, 1, 12, 15],
+  ['backarch', 'バックアーチ', 'core', ['back', 'glutes'], 0, '自重', 0, 60, 0, 10, 20]
 ];
+const EX_SEED = 2; // 種目を足したら1つ増やす。使っている人の一覧にも、足りない種目だけが入る
+/* 参考動画: 種目ID → [ザバス公式 Instagram の動画ID, 「ザバス筋トレ辞典」のページ番号, 補足]。リンクだけを持ち、文章や画像は写さない */
+const VIDEO = {
+  bench: ['CsIk471Ab98', 25],
+  dbpress: ['CrubN6eAMjA', 25],
+  onerow: ['Cwz5jswR-g-', 22],
+  deadlift: ['Cyn7ny_uu6g', 30],
+  squat: ['CsBKvLzgJ13', 7],
+  bulgarian: ['CvB-_qWtXsK', 7, '自重での例'],
+  hipthrust: ['CrLLpqvA5zV', 30],
+  rdl: ['Cs-zwg8AzmH', 7, 'ダンベルでの例'],
+  sideraise: ['Cv4y2ret1HO', 1],
+  facepull: ['C0y40RRAdWx', 1, 'チューブでの例'],
+  curl: ['CqhLxINgwHh', 16],
+  plank: ['CteJZ28gi4L', 28],
+  pushup: ['Cq2CqAwgFiZ', 25],
+  kneepush: ['CuR0TPyg5mq', 25],
+  widepush: ['CrVcVpEgWvJ', 25],
+  incpush: ['CvPDT1nNY5u', 25],
+  decpush: ['CwAX2ZMN-TE', 25],
+  incbench: ['C19XsTZN_ax', 25],
+  incdb: ['CtG3fy6AI9w', 25],
+  dbfly: ['CwNH1p1KIDG', 25],
+  incfly: ['Cz3xwYlKOV4', 25],
+  pullover: ['Cw7mV8dMHAt', 25],
+  bentrow: ['Cr5WQFbgQ_0', 22],
+  revrow: ['C3AojOlPAH3', 22],
+  suprow: ['CsqPJrwAaIu', 22],
+  straightpull: ['C2pb8WYtxsv', 22],
+  pronepull: ['CuzMQtoAJm7', 22],
+  invrow: ['C2CywgFSDVq', 22],
+  shrug: ['C3fiY5rMWkd', 22],
+  farmer: ['C5BONIrqubO', 22],
+  bwsquat: ['CvxH4OftRRy', 30],
+  dbsquat: ['CrAx86uAuY8', 30],
+  goblet: ['CwxaGV_LsOx', 30, 'ケトルベルでの例'],
+  frontsq: ['CqelP0LgOX8', 7],
+  splitsq: ['Cr8JHqAApGt', 30],
+  lunge: ['CtJGQmxgXU8', 30],
+  revlunge: ['C2ARcruS4ag', 30],
+  walklunge: ['CyV8QXTpEBX', 30],
+  sidelunge: ['C06bDPxMBqK', 30],
+  stepup: ['Cx425m5uFDW', 30],
+  jumpsq: ['Czs3abgqeDy', 30],
+  calf: ['CsVBs8bgsbx', 7],
+  onecalf: ['C3C8RzbPE--', 7],
+  adduct: ['CyXvJL1yRsa', 7],
+  widesq: ['CrnccDKA5Kn', 30],
+  widedl: ['C2xKFToua3X', 30],
+  dbdl: ['Cza6v36KPkw', 30],
+  onerdl: ['C5DYNLeqXUG', 7],
+  goodmorning: ['C1tQyposO-F', 7],
+  kbswing: ['Cvhbswgtpu-', 30, 'ケトルベルでの例'],
+  hiplift: ['Cu6gi-PgRAt', 30],
+  onehiplift: ['C4N1O7UqLQR', 30],
+  froglift: ['C4aOKDYqD1G', 30],
+  backkick: ['Cya9lyASimH', 30],
+  clam: ['C39vTBrKU9B', 30],
+  sideabd: ['C0tuMyuL7jQ', 30],
+  dbshpress: ['Cqo7qphAcu1', 1],
+  arnold: ['CvHpD8sNDU-', 1],
+  military: ['C3K4RKXxaTy', 1],
+  uprow: ['CsQrSnpAqY4', 1],
+  frontraise: ['Cqw-toDgBMB', 1, 'バーベルでの例'],
+  rearraise: ['CydlYyYJS1L', 1],
+  pike: ['Ct_V-o1AVQN', 1],
+  bbcurl: ['C3j8rgevqvE', 16],
+  hammer: ['CrfmuYzABbH', 16],
+  inccurl: ['CvZv8nONNKx', 16],
+  conc: ['Cu_njh6N62f', 16],
+  preacher: ['C2XbXQ1Mc7P', 16],
+  french: ['CxaaF6Du1ZP', 16],
+  kickback: ['CzD02OSPIrq', 16],
+  skull: ['Cq96y8ygCqr', 16],
+  narrowbench: ['Crp7AMdgG5T', 16],
+  dips: ['Ct3hf2TgT9D', 16],
+  diamond: ['CtNp9FbA8GT', 16],
+  wrist: ['CrFT8uRAnd1', 16],
+  bwcrunch: ['CxzdcTsrI6g', 28],
+  situp: ['CvmDt7MNTul', 28],
+  revcrunch: ['CrIcojygsz6', 28],
+  bicycle: ['CzdlCQSKqAs', 28],
+  twistcrunch: ['C2PdyO4P0ZB', 28],
+  legraise: ['CysDwfsgOay', 28],
+  deadbug: ['Cq7LuKbgv6e', 28],
+  birddog: ['Cr-fr9UAmqu', 28, '「オールフォーススタビリティ」の動画'],
+  sideplank: ['CygDXeVu7E_', 28],
+  mountain: ['CquC5-YAGIW', 28],
+  russian: ['CxnhuhIRHko', 28, 'ケトルベルでの例'],
+  sidebend: ['Cx8H2K6swdv', 28],
+  backarch: ['CrtC5yAAS0f', 22]
+};
+const videoOf = ex => {
+  if (!ex) return null; const own = /^https:\/\//i.test(ex.video || '') ? ex.video : '', v = VIDEO[ex.id];
+  if (own) return { url: own, label: '参考動画を見る', note: '自分で登録したリンク' };
+  if (v) return { url: `https://www.instagram.com/reel/${v[0]}/`, label: '参考動画を見る', note: 'ザバス公式（Instagram）' + (v[2] ? '・' + v[2] : ''), page: `https://www.meiji.co.jp/sports/savas/contents/training/sns${String(v[1]).padStart(2, '0')}/` };
+  return { url: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.name + ' やり方'), label: 'YouTubeで動画を探す', note: 'この種目の決まった参考動画はありません', search: true };
+};
 const defaultExercises = () => EX.map(a => ({ id: a[0], name: a[1], part: a[2], sub: a[3], compound: !!a[4], equip: a[5], base: a[6], rest: a[7], inc: a[8] ?? 2.5, lo: a[9] ?? 8, hi: a[10] ?? 12, unit: a[11] || 'rep', bw: a[5] === '自重', sets: 3, updatedAt: 0 }));
 
 /* ---------- 2. StorageService: データの読み書きはすべてここを通る ----------
@@ -317,10 +493,18 @@ function createStorage() {
         try { mem[k] = await ad.read(k); }
         catch (e) { mem[k] = null; onError(new Error('保存データの一部（' + k + '）を読めませんでした')); }
       }
-      if (!mem.meta) { fresh = true; mem.meta = { schema: APP.schema }; }
+      if (!mem.meta) { fresh = true; mem.meta = { schema: APP.schema, exSeed: EX_SEED }; }
       for (const c of COLS) mem[c] = Array.isArray(mem[c]) ? S.normalize(c, mem[c]) : (c === 'exercises' ? defaultExercises() : []);
       mem.settings = { ...DEFAULT_SETTINGS, ...(mem.settings || {}) };
+      if (S.seed()) { put('exercises'); put('meta'); }
       return fresh;
+    },
+    /* 新しい版で増えた種目だけを足す。直した種目・消した種目・自分で作った種目はそのまま */
+    seed() {
+      if (toNum(mem.meta.exSeed, 1) >= EX_SEED) return false;
+      const old = 24, ids = new Set(mem.exercises.map(e => e.id)), names = new Set(mem.exercises.map(e => e.name));
+      mem.exercises.push(...defaultExercises().slice(old).filter(e => !ids.has(e.id) && !names.has(e.name)));
+      mem.meta.exSeed = EX_SEED; return true;
     },
     all: c => mem[c],
     get: (c, id) => mem[c].find(r => r.id === id),
@@ -374,7 +558,7 @@ function createStorage() {
       if (mode === 'replace') {
         mem.settings = { ...DEFAULT_SETTINGS, ...(obj.data.settings || {}) };
         const d = obj.data.draft; mem.draft = d && Array.isArray(d.entries) && D.ok(d.date) ? clone(d) : null;
-        mem.meta = { ...(obj.data.meta || {}), schema: APP.schema };
+        mem.meta = { ...(obj.data.meta || {}), schema: APP.schema }; S.seed();
       }
       S.flush();
     },
@@ -679,7 +863,16 @@ function sampleData() {
 /* ---------- 7. 画面部品 ---------- */
 const ic = n => `<i data-lucide="${n}" aria-hidden="true"></i>`;
 const icons = () => { if (window.lucide) lucide.createIcons(); };
-const V = { view: 'home', wtab: 'run', month: D.today().slice(0, 7), day: D.today(), form: null, busy: false, btab: 'body', bodyEdit: null, cardioEdit: null, shareId: null, shareBody: false, shareText: null };
+const V = { view: 'home', wtab: 'run', month: D.today().slice(0, 7), day: D.today(), form: null, busy: false, btab: 'body', bodyEdit: null, cardioEdit: null, shareId: null, shareBody: false, shareText: null, q: '', fp: 'all', fe: 'all' };
+/* 種目の検索としぼりこみ（種目の一覧と「種目を追加」で共用） */
+const kana = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96));
+const EQ = { all: '器具すべて', gym: 'マシン・ケーブル', バーベル: 'バーベル', ダンベル: 'ダンベル', 自重: '自重（家でも）' };
+const exFilter = () => DB.all('exercises').filter(e => (V.fp === 'all' || e.part === V.fp) && (V.fe === 'all' || (V.fe === 'gym' ? ['マシン', 'ケーブル'].includes(e.equip) : e.equip === V.fe)) && kana(e.name).includes(kana(V.q.trim())));
+const exBar = () => `<div class="grid gap-2 exbar"><input class="in" type="search" data-inp="exQ" value="${esc(V.q)}" placeholder="種目名で探す" aria-label="種目名で探す" enterkeyhint="search"><div class="grid grid-cols-2 gap-2"><select class="in" data-chg="exF" data-k="fp" aria-label="部位でしぼる"><option value="all">部位すべて</option>${PK.map(p => `<option value="${p}" ${V.fp === p ? 'selected' : ''}>${PARTS[p].n}</option>`).join('')}</select><select class="in" data-chg="exF" data-k="fe" aria-label="器具でしぼる">${Object.entries(EQ).map(([k, l]) => `<option value="${k}" ${V.fe === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>`;
+const exPicks = () => { const d = DB.draft(), rec = Analytics.recovery(d.date), xs = exFilter(); return PK.map(p => { const l = xs.filter(e => e.part === p); return l.length ? `<div><div class="flex items-center gap-2 mb-1.5"><b class="small">${PARTS[p].n}</b>${badge(rec[p].state)}</div><div class="flex flex-wrap gap-2">${l.map(e => `<button class="chip ${d.entries.some(x => x.exId === e.id) ? 'on' : ''}" data-act="pickEx" data-id="${esc(e.id)}">${esc(e.name)}</button>`).join('')}</div></div>` : ''; }).join('') || '<p class="small mute">あてはまる種目がありません。</p>'; };
+const exRows = () => { const xs = exFilter(); return `<p class="tiny mute">${xs.length}種目</p>` + PK.map(p => { const l = xs.filter(e => e.part === p); return l.length ? `<section class="card"><h2>${PARTS[p].n}</h2><div class="rows mt-1">${l.map(e => { const H = Analytics.history(e.id), n = H.length && Progression.next(e.id); return `<button class="w-full text-left flex items-center justify-between gap-3 py-3 bg-transparent border-x-0 border-b-0 cursor-pointer" data-act="exHist" data-id="${esc(e.id)}"><span class="min-w-0"><b class="block wrap-any">${esc(e.name)}</b><span class="tiny mute">${H.length ? `${H.length}回記録・最終 ${D.md(H.at(-1).date)}` : `${esc(e.equip || '')}・記録なし`}</span></span>${n ? `<span class="text-right whitespace-nowrap"><span class="tiny mute block">次回目標</span><span class="num text-xl" style="color:var(--cyan)">${esc(setText(e, n))}</span></span>` : ''}</button>`; }).join('')}</div></section>` : ''; }).join(''); };
+const exRefresh = () => { const a = $('#exPicks'), b = $('#exRows'); if (a) a.innerHTML = exPicks(); if (b) b.innerHTML = exRows(); icons(); };
+const ext = (url, cls, body, label = '') => `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" ${label ? `aria-label="${esc(label)}"` : ''}>${body}</a>`;
 const UI = {
   toast(msg, cls = '', ms = 2600) { const t = document.createElement('div'); t.className = 'toast ' + cls; if (cls === 'pr') t.innerHTML = msg; else t.textContent = msg; $('#toast').append(t); setTimeout(() => t.remove(), ms); },
   open(html, after) { const d = $('#dlg'); Charts.kill('dlg'); d.innerHTML = `<div class="dlg">${html}</div>`; if (!d.open) d.showModal(); d.scrollTop = 0; icons(); if (after) after(); },
@@ -843,7 +1036,7 @@ const Views = {
   entry(d, e) {
     const ex = exOf(e.exId), S = DB.settings(), notes = DB.all('notes').filter(n => n.exId === e.exId && !(n.kind === 'homework' && n.done)), last = Analytics.history(e.exId, { excludeId: d.id, until: d.date }).at(-1), s = e.sets[d.sel] || e.sets[0], unit = ex?.unit === 'sec' ? '秒' : '回', best = Analytics.best(e.exId, { excludeId: d.id, until: d.date });
     return `${notes.length ? `<section class="pin"><div class="flex items-center gap-2 small font-bold" style="color:var(--lime)">${ic('pin').replace('<i', '<i style="width:15px;height:15px"')}${esc(S.trainer)}からの指導</div><div class="grid gap-1 mt-1">${notes.map(n => `<div class="flex items-start justify-between gap-1"><p class="small wrap-any" style="padding-top:3px"><b>${KINDS[n.kind]}</b>　${esc(n.text)}</p>${n.kind === 'homework' ? `<button class="icon" style="margin:-6px 0" data-act="hwDone" data-id="${esc(n.id)}" aria-label="宿題を完了にする">${ic('square-check')}</button>` : ''}</div>`).join('')}</div></section>` : ''}
-    <section class="card grid gap-2.5" id="exCard"><div class="flex items-start justify-between gap-1"><div class="min-w-0"><h2 style="font-size:20px" class="wrap-any">${esc(exName(e))}</h2><div class="small mute">${e.target ? `目標 <b class="num text-lg" style="color:var(--cyan)">${esc(setText(ex, e.target))}</b> × ${e.target.sets}セット` : ''}</div></div><div class="flex" style="margin:-6px -8px 0 0"><button class="icon" data-act="exHist" data-id="${esc(e.exId)}" aria-label="履歴を見る">${ic('chart-line')}</button><button class="icon" data-act="noteNew" data-ex="${esc(e.exId)}" aria-label="指導メモを追加">${ic('notebook-pen')}</button><button class="icon" data-act="rmEx" aria-label="この種目を外す">${ic('x')}</button></div></div>
+    <section class="card grid gap-2.5" id="exCard"><div class="flex items-start justify-between gap-1"><div class="min-w-0"><h2 style="font-size:20px" class="wrap-any">${esc(exName(e))}</h2><div class="small mute">${e.target ? `目標 <b class="num text-lg" style="color:var(--cyan)">${esc(setText(ex, e.target))}</b> × ${e.target.sets}セット` : ''}</div></div><div class="flex" style="margin:-6px -8px 0 0">${ex ? ext(videoOf(ex).url, 'icon', ic(videoOf(ex).search ? 'search' : 'circle-play'), videoOf(ex).label) : ''}<button class="icon" data-act="exHist" data-id="${esc(e.exId)}" aria-label="履歴を見る">${ic('chart-line')}</button><button class="icon" data-act="noteNew" data-ex="${esc(e.exId)}" aria-label="指導メモを追加">${ic('notebook-pen')}</button><button class="icon" data-act="rmEx" aria-label="この種目を外す">${ic('x')}</button></div></div>
       <div class="inset flex items-center justify-between gap-2"><div class="min-w-0 small"><div class="tiny mute">${last ? `前回 ${D.md(last.date)}（${last.type === 'personal' ? esc(S.personalGym) : '自主トレ'}）` : '前回の記録なし'}</div><b class="wrap-any">${last ? esc(groupSets(ex, last.sets)) : '今日が最初の記録です'}</b></div>${last ? `<button class="btn" style="padding:0 12px;font-size:14px" data-act="copyLast">${ic('copy')}前回値</button>` : ''}</div>
       <div class="flex items-center justify-between gap-2"><b class="small whitespace-nowrap">セット <span class="num text-xl">${d.sel + 1}</span></b><div class="flex items-center gap-1.5"><span class="tiny mute">刻み</span>${[1, 2.5, 5].map(v => `<button class="chip num ${S.step === v ? 'on' : ''}" style="font-size:17px;padding:0 12px" aria-pressed="${S.step === v}" aria-label="${v}キロ刻み" data-act="step" data-v="${v}">${v}</button>`).join('')}</div></div>
       <div class="stepper"><button class="stp" data-hold="w" data-d="-1" aria-label="重量を減らす">−</button><div class="big"><input id="in-w" class="w" inputmode="decimal" data-chg="setVal" data-k="w" value="${kg(s.w)}" aria-label="重量"><span>kg</span></div><button class="stp" data-hold="w" data-d="1" aria-label="重量を増やす">＋</button></div>
@@ -858,8 +1051,7 @@ const Views = {
     return `<section class="card grid gap-3" ${c.done ? 'style="border-color:rgba(34,211,238,.5)"' : ''}><div class="flex items-center justify-between"><h2>有酸素</h2><button class="icon" style="margin:-8px" data-act="cardioRm" aria-label="有酸素を外す">${ic('x')}</button></div>${cardioFields(c, 'dcar')}<button class="btn ${c.done ? 'btn-line' : 'btn-cyan'}" data-act="cardioDone">${ic(c.done ? 'rotate-ccw' : 'check')}${c.done ? '完了を取り消す' : '有酸素を完了にする'}</button></section>`;
   },
   exList() {
-    const xs = DB.all('exercises');
-    return `<div class="grid gap-3"><button class="btn" data-act="exEdit">${ic('plus')}新しい種目を作る</button>${PK.map(p => { const l = xs.filter(e => e.part === p); return l.length ? `<section class="card"><h2>${PARTS[p].n}</h2><div class="rows mt-1">${l.map(e => { const H = Analytics.history(e.id), n = H.length && Progression.next(e.id); return `<button class="w-full text-left flex items-center justify-between gap-3 py-3 bg-transparent border-x-0 border-b-0 cursor-pointer" data-act="exHist" data-id="${esc(e.id)}"><span class="min-w-0"><b class="block wrap-any">${esc(e.name)}</b><span class="tiny mute">${H.length ? `${H.length}回記録・最終 ${D.md(H.at(-1).date)}` : `${esc(e.equip || '')}・記録なし`}</span></span>${n ? `<span class="text-right whitespace-nowrap"><span class="tiny mute block">次回目標</span><span class="num text-xl" style="color:var(--cyan)">${esc(setText(e, n))}</span></span>` : ''}</button>`; }).join('')}</div></section>` : ''; }).join('')}</div>`;
+    return `<div class="grid gap-3"><button class="btn" data-act="exEdit">${ic('plus')}新しい種目を作る</button>${exBar()}<div class="grid gap-3" id="exRows">${exRows()}</div></div>`;
   },
   noteList() {
     const N = [...DB.all('notes')].sort((a, b) => b.date.localeCompare(a.date)), ids = [...new Set(N.map(n => n.exId))];
@@ -901,7 +1093,7 @@ const Views = {
       <div class="grid gap-3"><section class="card grid gap-3"><h2>AIの判定</h2><div class="seg"><button class="${S.aiMode === 'mock' ? 'on' : ''}" aria-pressed="${S.aiMode === 'mock'}" data-act="aiMode" data-k="mock">内蔵AI</button><button class="${S.aiMode === 'proxy' ? 'on' : ''}" aria-pressed="${S.aiMode === 'proxy'}" data-act="aiMode" data-k="proxy">外部AI</button></div>
       <p class="small mute">${S.aiMode === 'mock' ? '端末の中だけで計算します。通信もAPIキーも不要です。' : '下のURLへ、身長・体重・体脂肪率と直近10日の記録を送って提案を受け取ります。つながらないときは内蔵AIに切り替わります。'}</p><label class="f">AIプロキシURL（GAS / Cloudflare Workers など）<input class="in" type="url" data-chg="set" data-k="proxyUrl" data-t="text" placeholder="https://" value="${esc(S.proxyUrl)}"></label><button class="btn" data-act="testProxy" ${V.busy ? 'disabled' : ''}>${V.busy ? '確認しています' : '接続を確認する'}</button><p class="tiny mute">APIキーはここに入れず、プロキシ側に保存してください。</p></section>
       <section class="card grid gap-2"><h2>データ</h2><button class="btn" data-act="sampleClear">サンプルの記録だけ消す</button><button class="btn" data-act="sampleLoad">サンプルデータを入れ直す</button><button class="btn btn-coral" data-act="wipe">${ic('trash-2')}記録をすべて消す</button><p class="tiny mute">消す前の状態は1回分だけ残り、SHARE の「直前に戻す」で戻せます。</p></section>
-      <section class="card grid gap-2"><h2>アプリ情報</h2><p class="small">REFORGE　バージョン ${APP.version}<br><span class="mute">最終更新 ${APP.updated}。HOME の一番上に写真を入れました</span></p><button class="btn btn-line" data-act="selfTest">計算を自己点検する</button><div id="testOut" class="small"></div></section></div></div>`;
+      <section class="card grid gap-2"><h2>アプリ情報</h2><p class="small">REFORGE　バージョン ${APP.version}<br><span class="mute">最終更新 ${APP.updated}。種目を100に増やし、参考動画へのリンクと、種目の検索・しぼりこみを付けました</span></p><button class="btn btn-line" data-act="selfTest">計算を自己点検する</button><div id="testOut" class="small"></div></section></div></div>`;
   }
 };
 const sessRow = s => `<button class="inset w-full text-left flex items-center justify-between gap-3 border-0 cursor-pointer" data-act="sess" data-id="${esc(s.id)}"><span class="min-w-0"><b class="block small"><span class="m-${s.type}">${s.type === 'personal' ? esc(s.gym || 'パーソナル') : '自主トレ'}</span>　${D.mdw(s.date)}</b><span class="tiny mute block truncate">${s.entries.map(e => esc(exName(e))).join('、')}</span></span><span class="whitespace-nowrap"><span class="num text-xl">${fmt(Analytics.sessionVolume(s))}</span><span class="tiny mute"> kg</span></span></button>`;
@@ -995,7 +1187,7 @@ const val = id => $('#' + id).value.trim();
 
 function exForm(ex) {
   const e = ex || { name: '', part: 'chest', equip: 'マシン', base: 20, inc: 2.5, lo: 8, hi: 12, rest: 90, sets: 3 };
-  UI.open(`${UI.head(ex ? '種目の設定' : '新しい種目')}<label class="f">種目名<input class="in" id="x-name" value="${esc(e.name)}" maxlength="40"></label><div class="grid grid-cols-2 gap-3"><label class="f">部位<select class="in" id="x-part">${PK.map(p => `<option value="${p}" ${e.part === p ? 'selected' : ''}>${PARTS[p].n}</option>`).join('')}</select></label><label class="f">器具<select class="in" id="x-equip">${['マシン', 'バーベル', 'ダンベル', 'ケーブル', '自重'].map(q => `<option ${e.equip === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label><label class="f">はじめの重さ（kg）<input class="in" id="x-base" inputmode="decimal" value="${e.base}"></label><label class="f">重さの上げ幅（kg）<input class="in" id="x-inc" inputmode="decimal" value="${e.inc}"></label><label class="f">回数の下限<input class="in" id="x-lo" inputmode="numeric" value="${e.lo}"></label><label class="f">回数の上限<input class="in" id="x-hi" inputmode="numeric" value="${e.hi}"></label><label class="f">セット数<input class="in" id="x-sets" inputmode="numeric" value="${e.sets}"></label><label class="f">休憩<select class="in" id="x-rest">${RESTS.map(r => `<option value="${r}" ${snapRest(e.rest) === r ? 'selected' : ''}>${r}秒</option>`).join('')}</select></label></div><button class="btn btn-lime" data-act="exSave" data-id="${esc(ex?.id || '')}">保存する</button>${ex ? `<button class="btn btn-coral" data-act="exDel" data-id="${esc(ex.id)}">この種目を消す</button>` : ''}`);
+  UI.open(`${UI.head(ex ? '種目の設定' : '新しい種目')}<label class="f">種目名<input class="in" id="x-name" value="${esc(e.name)}" maxlength="40"></label><div class="grid grid-cols-2 gap-3"><label class="f">部位<select class="in" id="x-part">${PK.map(p => `<option value="${p}" ${e.part === p ? 'selected' : ''}>${PARTS[p].n}</option>`).join('')}</select></label><label class="f">器具<select class="in" id="x-equip">${['マシン', 'バーベル', 'ダンベル', 'ケーブル', '自重'].map(q => `<option ${e.equip === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label><label class="f">はじめの重さ（kg）<input class="in" id="x-base" inputmode="decimal" value="${e.base}"></label><label class="f">重さの上げ幅（kg）<input class="in" id="x-inc" inputmode="decimal" value="${e.inc}"></label><label class="f">回数の下限<input class="in" id="x-lo" inputmode="numeric" value="${e.lo}"></label><label class="f">回数の上限<input class="in" id="x-hi" inputmode="numeric" value="${e.hi}"></label><label class="f">セット数<input class="in" id="x-sets" inputmode="numeric" value="${e.sets}"></label><label class="f">休憩<select class="in" id="x-rest">${RESTS.map(r => `<option value="${r}" ${snapRest(e.rest) === r ? 'selected' : ''}>${r}秒</option>`).join('')}</select></label></div><label class="f">参考動画のリンク（なくてもよい）<input class="in" type="url" id="x-video" placeholder="https://" value="${esc(e.video || '')}" maxlength="500"></label><button class="btn btn-lime" data-act="exSave" data-id="${esc(ex?.id || '')}">保存する</button>${ex ? `<button class="btn btn-coral" data-act="exDel" data-id="${esc(ex.id)}">この種目を消す</button>` : ''}`);
 }
 function noteForm(n) {
   UI.open(`${UI.head(n.id ? '指導メモを直す' : '指導メモを追加')}<label class="f">種目<select class="in" id="n-ex">${PK.map(p => `<optgroup label="${PARTS[p].n}">${DB.all('exercises').filter(e => e.part === p).map(e => `<option value="${esc(e.id)}" ${n.exId === e.id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>`).join('')}</select></label><label class="f">種類<select class="in" id="n-kind">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${n.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="f">内容<textarea class="in" id="n-text" maxlength="600">${esc(n.text || '')}</textarea></label><div class="grid grid-cols-2 gap-3"><label class="f">教わった日<input class="in" type="date" id="n-date" value="${n.date || D.today()}"></label><label class="f">トレーナー<input class="in" id="n-tr" value="${esc(n.trainer ?? DB.settings().trainer)}"></label></div><button class="btn btn-lime" data-act="noteSave" data-id="${esc(n.id || '')}">保存する</button>${n.id ? `<button class="btn btn-coral" data-act="noteDel" data-id="${esc(n.id)}">このメモを消す</button>` : ''}`);
@@ -1030,7 +1222,7 @@ const Act = {
   wtab(el) { V.wtab = el.dataset.k; render(true); },
   moreSess() { V.more = true; render(); },
   async startBlank(el) { if (!await freeDraft()) return; DB.saveDraft(newDraft(el.dataset.t, D.today())); V.wtab = 'run'; goto('workout'); Act.addEx(); },
-  addEx() { const d = DB.draft(), rec = Analytics.recovery(d.date); UI.open(`${UI.head('種目を追加')}${PK.map(p => `<div><div class="flex items-center gap-2 mb-1.5"><b class="small">${PARTS[p].n}</b>${badge(rec[p].state)}</div><div class="flex flex-wrap gap-2">${DB.all('exercises').filter(e => e.part === p).map(e => `<button class="chip ${d.entries.some(x => x.exId === e.id) ? 'on' : ''}" data-act="pickEx" data-id="${esc(e.id)}">${esc(e.name)}</button>`).join('')}</div></div>`).join('')}<button class="btn btn-line" data-act="exEdit">${ic('plus')}新しい種目を作る</button>`); },
+  addEx() { V.q = ''; UI.open(`${UI.head('種目を追加')}${exBar()}<div class="grid gap-3" id="exPicks">${exPicks()}</div><button class="btn btn-line" data-act="exEdit">${ic('plus')}新しい種目を作る</button>`); },
   pickEx(el) { const d = DB.draft(), i = d.entries.findIndex(e => e.exId === el.dataset.id); if (i >= 0) d.cur = i; else { d.entries.push(mkEntry(el.dataset.id, d.date, d.id)); d.cur = d.entries.length - 1; } d.sel = Math.max(0, d.entries[d.cur].sets.findIndex(s => !s.done)); saveD(); UI.close(); render(true); },
   curEx(el) { const d = DB.draft(); d.cur = +el.dataset.i; d.sel = Math.max(0, d.entries[d.cur].sets.findIndex(s => !s.done)); saveD(); render(true); $('.exchip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); },
   async rmEx() { const d = DB.draft(), e = d.entries[d.cur]; if (e.sets.some(s => s.done) && !await UI.confirm('この種目を外しますか', `${exName(e)} の入力した内容が消えます。`, '外す', { danger: true })) return; d.entries.splice(d.cur, 1); d.cur = Math.max(0, d.cur - 1); d.sel = 0; recalcPR(d); saveD(); render(); },
@@ -1071,16 +1263,17 @@ const Act = {
   async sessDel(el) { if (!await UI.confirm('この記録を消しますか', '筋トレの記録と、一緒に記録した有酸素を消します。元に戻せません。', '消す', { danger: true })) return; for (const c of DB.all('cardio').filter(c => c.sessionId === el.dataset.id)) DB.remove('cardio', c.id); DB.remove('sessions', el.dataset.id); UI.close(); render(); },
   exHist(el) {
     const ex = exOf(el.dataset.id); if (!ex) return; const H = Analytics.history(ex.id), n = Progression.next(ex.id), b = Analytics.best(ex.id), notes = DB.all('notes').filter(x => x.exId === ex.id), bw = !b.e1;
-    UI.open(`${UI.head(esc(ex.name), `${PARTS[ex.part].n}・${esc(ex.equip || '')}`)}<div class="inset" style="background:rgba(34,211,238,.09)"><div class="tiny mute">次回の目標</div><div class="num" style="font-size:32px;color:var(--cyan)">${esc(setText(ex, n))}<span class="text-base mute"> × ${n.sets}セット</span></div><div class="small mute mt-1">${esc(n.why)}</div></div>
-    ${H.length ? `<div class="grid grid-cols-2 gap-2"><div class="inset"><div class="tiny mute">${bw ? '最高記録' : '最高重量'}</div><span class="num text-3xl">${bw ? b.r : kg(b.w)}</span> <span class="small mute">${bw ? (ex.unit === 'sec' ? '秒' : '回') : 'kg'}</span></div><div class="inset"><div class="tiny mute">推定1RM</div><span class="num text-3xl">${b.e1 ? r1(b.e1).toFixed(1) : '--'}</span> <span class="small mute">kg</span></div></div><div><b class="small">${bw ? '記録' : '推定1RM'}の推移</b><div class="chart mt-2" style="height:180px"><canvas id="c-ex" role="img" aria-label="推移のグラフ"></canvas></div></div><div class="rows">${[...H].reverse().slice(0, 20).map(h => `<div class="flex justify-between gap-3 py-2 small"><span class="mute whitespace-nowrap">${D.md(h.date)} ${h.type === 'personal' ? 'BEY' : '自主'}</span><span class="text-right">${esc(groupSets(ex, h.sets))}${h.e1 ? `<span class="block tiny mute">推定1RM ${r1(h.e1).toFixed(1)}kg</span>` : ''}</span></div>`).join('')}</div>` : '<p class="small mute">まだ記録がありません。</p>'}
+    UI.open(`${UI.head(esc(ex.name), `${PARTS[ex.part].n}・${esc(ex.equip || '')}`)}<div class="inset" style="background:rgba(34,211,238,.09)"><div class="tiny mute">次回の目標</div><div class="num" style="font-size:32px;color:var(--cyan)">${esc(setText(ex, n))}<span class="text-base mute"> × ${n.sets}セット</span></div><div class="small mute mt-1">${esc(n.why)}</div></div>${(v => `<div class="grid gap-1.5">${ext(v.url, 'btn btn-cyan', ic(v.search ? 'search' : 'circle-play') + v.label)}<div class="flex items-center justify-between gap-2 tiny mute"><span>${esc(v.note)}</span>${v.page ? ext(v.page, 'lnk', '解説ページ（ザバス）') : ''}</div></div>`)(videoOf(ex))}
+    ${H.length ? `<div class="grid grid-cols-2 gap-2"><div class="inset"><div class="tiny mute">${bw ? '最高記録' : '最高重量'}</div><span class="num text-3xl">${bw ? b.r : kg(b.w)}</span> <span class="small mute">${bw ? (ex.unit === 'sec' ? '秒' : '回') : 'kg'}</span></div><div class="inset"><div class="tiny mute">推定1RM</div><span class="num text-3xl">${b.e1 ? r1(b.e1).toFixed(1) : '--'}</span> <span class="small mute">kg</span></div></div><div><b class="small">${bw ? '記録' : '推定1RM'}の推移</b><div class="chart mt-2" style="height:180px"><canvas id="c-ex" role="img" aria-label="推移のグラフ"></canvas></div></div><div class="rows">${[...H].reverse().slice(0, 20).map(h => `<div class="flex justify-between gap-3 py-2 small"><span class="mute whitespace-nowrap">${D.md(h.date)} ${h.type === 'personal' ? 'パーソナル' : '自主'}</span><span class="text-right">${esc(groupSets(ex, h.sets))}${h.e1 ? `<span class="block tiny mute">推定1RM ${r1(h.e1).toFixed(1)}kg</span>` : ''}</span></div>`).join('')}</div>` : '<p class="small mute">まだ記録がありません。</p>'}
     ${notes.length ? `<div class="pin"><b class="small" style="color:var(--lime)">指導メモ</b>${notes.map(x => `<p class="small wrap-any">${KINDS[x.kind]}：${esc(x.text)}</p>`).join('')}</div>` : ''}<div class="grid grid-cols-2 gap-2"><button class="btn" data-act="noteNew" data-ex="${esc(ex.id)}">${ic('notebook-pen')}メモを追加</button><button class="btn" data-act="exEdit" data-id="${esc(ex.id)}">${ic('sliders-horizontal')}種目の設定</button></div>`, () => { if (H.length) Charts.line('c-ex', 'dlg', H.map(h => ({ date: h.date, y: bw ? Math.max(...h.sets.map(s => s.r)) : r1(h.e1) })), '#22D3EE', bw ? (ex.unit === 'sec' ? '秒' : '回') : 'kg'); });
   },
   exEdit: el => exForm(el?.dataset.id ? exOf(el.dataset.id) : null),
   exSave(el) {
     const old = el.dataset.id ? exOf(el.dataset.id) : null, name = val('x-name'); if (!name) return UI.toast('種目名を入れてください');
     if (DB.all('exercises').some(e => e.name === name && e.id !== old?.id)) return UI.toast('同じ名前の種目があります');
+    const video = val('x-video'); if (video && !/^https:\/\/[^\s]+$/i.test(video)) return UI.toast('動画のリンクは https:// で始まるものを入れてください');
     const lo = clamp(Math.round(toNum(val('x-lo'), 8)), 1, 300), equip = val('x-equip');
-    const r = DB.upsert('exercises', { sub: [], compound: false, unit: 'rep', ...(old || {}), name, part: val('x-part'), equip, bw: equip === '自重', base: clamp(toNum(val('x-base'), 0), 0, 500), inc: clamp(toNum(val('x-inc'), 2.5), 0, 50), lo, hi: Math.max(lo, clamp(Math.round(toNum(val('x-hi'), 12)), 1, 300)), sets: clamp(Math.round(toNum(val('x-sets'), 3)), 1, 10), rest: +val('x-rest') });
+    const r = DB.upsert('exercises', { sub: [], compound: false, unit: 'rep', ...(old || {}), name, video, part: val('x-part'), equip, bw: equip === '自重', base: clamp(toNum(val('x-base'), 0), 0, 500), inc: clamp(toNum(val('x-inc'), 2.5), 0, 50), lo, hi: Math.max(lo, clamp(Math.round(toNum(val('x-hi'), 12)), 1, 300)), sets: clamp(Math.round(toNum(val('x-sets'), 3)), 1, 10), rest: +val('x-rest') });
     UI.close(); if (!old && DB.draft() && V.view === 'workout' && V.wtab === 'run') Act.pickEx({ dataset: { id: r.id } }); else render(); UI.toast('種目を保存しました');
   },
   async exDel(el) { const id = el.dataset.id, n = Analytics.history(id).length; if (DB.draft()?.entries.some(e => e.exId === id)) return UI.toast('実行中の種目は消せません'); if (!await UI.confirm('この種目を消しますか', n ? `過去${n}回の記録と指導メモは残りますが、部位の集計と目標の提案には使われなくなります。` : '種目の一覧から消します。', '消す', { danger: true })) return; DB.remove('exercises', id); UI.close(); render(); },
@@ -1133,6 +1326,7 @@ const Act = {
 };
 function resetView() { V.form = null; V.shareId = null; V.shareText = null; V.bodyEdit = V.cardioEdit = null; V.more = false; clearInterval(Timer.id); Timer.ended = 0; }
 const Chg = {
+  exF(el) { V[el.dataset.k] = el.value; exRefresh(); },
   pf(el) { V.form[el.dataset.k] = el.value; },
   draftDate(el) { const d = DB.draft(); if (!D.ok(el.value) || el.value > D.today()) return render(); d.date = el.value; recalcPR(d); saveD(); render(); },
   setVal(el) { const s = DB.draft().entries[DB.draft().cur].sets[DB.draft().sel]; changeSet(el.dataset.k, toNum(el.value, s[el.dataset.k])); },
@@ -1174,6 +1368,8 @@ async function selfTest() {
   a.upsert('notes', { id: 'n2', exId: 'row', kind: 'form', text: 'あとで追加', date: '2026-02-02' }); a.importAll(j, 'merge'); t('足し合わせで既存メモが残る', !!a.get('notes', 'n2') && a.get('notes', 'n1').extra === 'のこる' && a.all('sessions').length === j.data.sessions.length);
   a.upsert('body', { id: 'hb', date: '2026-01-02', weight: 60, fat: null, memo: '手入力' }); const h1 = HealthImport.apply(hp, a), hb = a.get('body', 'hb'); t('取り込みは手入力を守り空欄だけ埋める', h1 === 2 && hb.weight === 60 && hb.fat === 23.2 && hb.memo === '手入力' && HealthImport.apply(hp, a) === 0);
   const b = await mk(); t('保存先から読み直して一致', b.all('notes').length === a.all('notes').length && b.all('sessions').length === a.all('sessions').length); let bad = false; try { a.importAll({ app: 'x' }, 'replace'); } catch (e) { bad = true; } t('別のファイルは拒否', bad);
+  const ids = EX.map(e => e[0]); t('種目のIDと名前に重なりがない', new Set(ids).size === ids.length && new Set(EX.map(e => e[1])).size === ids.length); t('参考動画はすべて実在の種目につながる', Object.keys(VIDEO).every(k => ids.includes(k))); t('危ないリンクは使わない', videoOf({ id: 'x', name: 'x', video: 'javascript:alert(1)' }).search === true);
+  const o = JSON.parse(JSON.stringify(j)); delete o.data.meta.exSeed; o.data.exercises = defaultExercises().slice(1, 24); o.data.exercises.push({ id: 'my1', name: 'プッシュアップ', part: 'chest' }); const c = await mk(); c.importAll(o, 'replace'); const n1 = c.all('exercises').length; t('前の版の記録に新しい種目だけが足される', n1 === EX.length - 1 && !c.get('exercises', EX[0][0]) && !!c.get('exercises', 'my1') && !c.seed());
   return R;
 }
 
@@ -1188,6 +1384,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return; const [a, arg] = el.dataset.act.split(':'); Act[a](el, arg);
 });
 document.addEventListener('change', e => { const el = e.target.closest('[data-chg]'); if (el) Chg[el.dataset.chg](el); });
+document.addEventListener('input', e => { if (e.target.dataset?.inp === 'exQ') { V.q = e.target.value; exRefresh(); } });
 document.addEventListener('focusin', e => { if (e.target.matches('.big input')) e.target.select(); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input.in,.big input')) e.target.blur(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('label.btn')) { e.preventDefault(); e.target.click(); } });
 $('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) UI.close(); } });
