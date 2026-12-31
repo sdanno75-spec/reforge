@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090B0F">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="REFORGE">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<title>REFORGE - トレーニング管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>
+if (window.tailwind) tailwind.config = { theme: { extend: { colors: {
+  ink: '#090B0F', card: '#131822', lime: '#C6F135', cyan: '#22D3EE', coral: '#FB7185', amber: '#FBBF24', mute: '#94A1B5'
+} } } };
+</script>
+<style>
+:root{
+  --base:#090B0F; --card:#131822; --card2:#1A2130; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
+  --lime:#C6F135; --cyan:#22D3EE; --coral:#FB7185; --amber:#FBBF24; --text:#F3F6FA; --mute:#94A1B5;
+  --tab:64px; --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --jp:"Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;
+  --numf:"Barlow Condensed","Arial Narrow","Hiragino Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--base);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--base);color:var(--text);font-family:var(--jp);font-size:15px;line-height:1.55;overflow-x:hidden;font-variant-numeric:tabular-nums}
+button,a,label.btn{touch-action:manipulation}
+button{font-family:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.num{font-family:var(--numf);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;font-weight:600;line-height:1;letter-spacing:0}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.tiny{font-size:12px}
+.wrap-any{overflow-wrap:anywhere}
+
+/* 骨組み */
+#app{min-height:100vh;min-height:100dvh;padding:calc(var(--sat) + 60px) 16px calc(var(--tab) + var(--sab) + 28px)}
+#app.has-dock{padding-bottom:calc(var(--tab) + var(--sab) + 180px)}
+#top{position:fixed;inset:0 0 auto 0;z-index:30;height:calc(var(--sat) + 52px);padding:var(--sat) 8px 0 16px;display:flex;align-items:center;justify-content:space-between;background:rgba(9,11,15,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.brand{font-family:var(--numf);font-weight:700;font-size:24px;letter-spacing:.06em;line-height:1}
+.brand b{color:var(--lime);font-weight:700}
+#nav{position:fixed;inset:auto 0 0 0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);height:calc(var(--tab) + var(--sab));padding-bottom:var(--sab);background:rgba(13,17,24,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+#nav .side-only{display:none}
+.tab{background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mute);font-family:var(--numf);font-weight:600;font-size:13px;letter-spacing:.04em;cursor:pointer;position:relative;min-width:0}
+.tab svg{width:22px;height:22px}
+.tab.on{color:var(--lime)}
+.tab .live{position:absolute;top:9px;left:calc(50% + 10px);width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgba(13,17,24,1)}
+
+/* カード */
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)) var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+.card h2,.sec{font-size:15px;font-weight:700}
+.inset{background:rgba(255,255,255,.035);border-radius:12px;padding:12px;min-width:0}
+.rows>*+*{border-top:1px solid var(--line)}
+.hero{position:relative;overflow:hidden;border-color:rgba(34,211,238,.28);background:radial-gradient(120% 120% at 100% 0,rgba(34,211,238,.17),transparent 58%),var(--card)}
+.ringcard{background:radial-gradient(90% 120% at 0 0,rgba(198,241,53,.10),transparent 60%),var(--card)}
+
+/* ボタン */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border-radius:13px;border:1px solid var(--line2);background:var(--card2);font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap;transition:transform .08s,background .15s}
+.btn:active{transform:scale(.97)}
+.btn svg{width:19px;height:19px;flex:none}
+.btn-lime{background:var(--lime);border-color:var(--lime);color:#0B0E05}
+.btn-cyan{background:var(--cyan);border-color:var(--cyan);color:#031216}
+.btn-coral{background:transparent;border-color:rgba(251,113,133,.5);color:var(--coral)}
+.btn-line{background:transparent}
+.btn-big{min-height:58px;font-size:17px;border-radius:16px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.icon{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;background:transparent;color:var(--mute);cursor:pointer}
+.icon svg{width:20px;height:20px}
+.icon:active{background:rgba(255,255,255,.08)}
+.icon.on{color:var(--lime)}
+.chip{min-height:44px;min-width:46px;padding:0 13px;border-radius:12px;border:1px solid var(--line2);background:transparent;color:var(--mute);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.chip.on{background:rgba(198,241,53,.14);border-color:var(--lime);color:var(--lime)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:rgba(255,255,255,.05);border-radius:13px;padding:3px}
+.seg button{border:0;background:transparent;min-height:44px;border-radius:10px;color:var(--mute);font-weight:700;font-size:14px;cursor:pointer;padding:0 4px}
+.seg button.on{background:#2A3346;color:var(--text)}
+@media(hover:hover){.btn:hover{filter:brightness(1.1)}.tab:hover,.icon:hover{color:var(--text)}.tab.on:hover{color:var(--lime)}}
+
+/* 入力 */
+label.f{display:block;font-size:13px;color:var(--mute);min-width:0}
+.in{display:block;width:100%;min-width:0;min-height:46px;margin-top:5px;padding:9px 12px;border-radius:12px;border:1px solid var(--line2);background:#0D1118;color:var(--text);font:inherit;font-size:16px;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+textarea.in{min-height:88px;line-height:1.6;resize:vertical}
+select.in{background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;width:100%;background:none;border:0;text-align:left;cursor:pointer;padding:0;font-size:15px}
+.sw i{width:48px;height:28px;border-radius:14px;background:#2A3346;position:relative;flex:none;transition:background .15s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-checked=true] i{background:var(--lime)}
+.sw[aria-checked=true] i::after{transform:translateX(20px);background:#0B0E05}
+
+/* 状態 */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:7px;padding:2px 7px;white-space:nowrap}
+.badge svg{width:13px;height:13px}
+.b-ok{color:var(--lime);background:rgba(198,241,53,.12)}
+.b-warn{color:var(--amber);background:rgba(251,191,36,.13)}
+.b-bad{color:var(--coral);background:rgba(251,113,133,.14)}
+.b-info{color:var(--cyan);background:rgba(34,211,238,.13)}
+.b-mute{color:var(--mute);background:rgba(255,255,255,.07)}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.09);overflow:hidden}
+.bar>span{display:block;height:100%;border-radius:3px;background:var(--lime)}
+.partgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px}
+.chart{position:relative;height:200px}
+
+/* カレンダー */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dow{text-align:center;font-size:12px;color:var(--mute);padding:4px 0}
+.day{min-height:54px;padding:5px 1px 4px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.03);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;min-width:0;overflow:hidden}
+.day .num{font-size:17px}
+.day.today .num{color:var(--lime)}
+.day.sel{border-color:var(--lime);background:rgba(198,241,53,.09)}
+.day.out{visibility:hidden}
+.mark{font-size:10px;line-height:16px;font-weight:700;border-radius:5px;padding:0 4px;border:1px solid currentColor;max-width:100%}
+.m-personal{color:var(--lime)} .m-self{color:var(--cyan)} .m-cardio{color:#A5B4FC} .m-off{color:var(--mute)}
+.mark.done{color:#0B0E05}
+.m-personal.done{background:var(--lime);border-color:var(--lime)} .m-self.done{background:var(--cyan);border-color:var(--cyan)} .m-cardio.done{background:#A5B4FC;border-color:#A5B4FC}
+
+/* ワークアウト */
+.strip{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.exchip{flex:none;max-width:168px;min-height:48px;padding:6px 12px;border-radius:13px;border:1px solid var(--line);background:var(--card);text-align:left;cursor:pointer;line-height:1.3}
+.exchip b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exchip.on{border-color:var(--lime)}
+.exchip.fin b{color:var(--lime)}
+.pin{border:1px solid rgba(198,241,53,.3);background:rgba(198,241,53,.06);border-radius:14px;padding:10px 6px 10px 14px}
+.stepper{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;align-items:center;gap:6px}
+.stp{height:66px;border-radius:18px;border:1px solid var(--line2);background:var(--card2);font-family:var(--numf);font-size:40px;font-weight:500;line-height:1;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.stp:active{background:var(--lime);color:#0B0E05}
+.big{display:flex;align-items:baseline;justify-content:center;min-width:0}
+.big input{width:3.05ch;flex:0 1 auto;min-width:0;background:transparent;border:0;color:var(--text);text-align:right;font-family:var(--numf);font-weight:700;font-size:66px;line-height:1.05;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;padding:0;border-radius:8px}
+.big input.w{width:4.3ch;font-size:62px}
+@supports(field-sizing:content){.big input,.big input.w{field-sizing:content;width:auto;min-width:1.2ch;max-width:5.2ch;text-align:center}}
+#proposal{scroll-margin-top:calc(var(--sat) + 64px)}
+.big span{color:var(--mute);font-size:15px;font-weight:700;margin-left:5px}
+.setrow{display:grid;grid-template-columns:34px minmax(0,1fr) auto 48px;align-items:center;gap:6px;min-height:54px;border-radius:12px;padding:0 0 0 10px;cursor:pointer;border:1px solid transparent}
+.setrow.on{border-color:var(--line2);background:rgba(255,255,255,.04)}
+.setrow .v{font-size:24px}
+.setrow.done .v{color:var(--lime)}
+.ck{width:32px;height:32px;border-radius:10px;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;color:transparent}
+.ck svg{width:20px;height:20px;stroke-width:3}
+.done .ck{background:var(--lime);border-color:var(--lime);color:#0B0E05}
+.glow{animation:glow 1.8s ease-out}
+@keyframes glow{0%,45%{border-color:var(--lime);box-shadow:0 0 0 2px var(--lime),0 0 60px rgba(198,241,53,.55)}100%{box-shadow:0 0 0 0 transparent}}
+#dock{position:fixed;left:0;right:0;bottom:calc(var(--tab) + var(--sab));z-index:25;padding:10px 16px;background:linear-gradient(180deg,transparent,rgba(9,11,15,.94) 22%);display:grid;gap:8px}
+#dock:empty{display:none}
+.timer{background:#111C24;border:1px solid rgba(34,211,238,.4);border-radius:16px;padding:8px 8px 8px 14px}
+.timer.end{border-color:var(--lime);background:#1C2410}
+#flash{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 8px var(--lime),inset 0 0 90px rgba(198,241,53,.6)}
+#flash.go{animation:fl .5s 4}
+@keyframes fl{50%{opacity:1}}
+
+/* ダイアログ・トースト */
+dialog{border:1px solid var(--line2);background:#121722;color:var(--text);border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 40px);margin:auto}
+dialog::backdrop{background:rgba(3,5,8,.72)}
+.dlg{padding:18px 18px 20px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.dlg h2{font-size:18px;font-weight:700}
+#toast{position:fixed;z-index:70;left:50%;top:calc(var(--sat) + 62px);transform:translateX(-50%);display:grid;gap:8px;justify-items:center;pointer-events:none;width:min(420px,calc(100vw - 32px))}
+.toast{background:#202938;border:1px solid var(--line2);border-radius:13px;padding:10px 16px;font-weight:600;font-size:14px;box-shadow:0 10px 34px rgba(0,0,0,.5);animation:pop .22s}
+.toast.pr{background:var(--lime);color:#0B0E05;border-color:var(--lime);text-align:center;padding:12px 26px}
+.toast.pr b{display:block;font-family:var(--numf);font-size:38px;line-height:1;letter-spacing:.03em}
+@keyframes pop{from{opacity:0;transform:translateY(-10px) scale(.94)}}
+#confetti{position:fixed;inset:0;z-index:65;pointer-events:none;width:100%;height:100%}
+
+/* PC */
+@media(min-width:1024px){
+  #nav{inset:0 auto 0 0;width:216px;height:auto;display:flex;flex-direction:column;gap:4px;padding:78px 12px 16px;border-top:0;border-right:1px solid var(--line)}
+  #nav .side-only{display:flex;margin-top:auto}
+  .tab{flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 14px;border-radius:12px;font-size:17px}
+  .tab.on{background:rgba(198,241,53,.1)}
+  .tab .live{position:static;margin-left:auto;box-shadow:none}
+  #top{z-index:31;padding:0 20px;height:60px}
+  #app{margin-left:216px;padding:84px 32px 48px}
+  #app>.page{max-width:1080px;margin:0 auto}
+  #app.has-dock{padding-bottom:200px}
+  #dock{left:216px;bottom:0;padding:14px 32px 18px;justify-content:center;grid-template-columns:minmax(0,620px)}
+  .chart{height:240px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header id="top"><div class="brand">RE<b>FORGE</b></div>
+<button class="icon" data-act="go" data-v="settings" aria-label="設定"><i data-lucide="settings"></i></button></header>
+<main id="app"></main>
+<div id="dock"></div>
+<nav id="nav" aria-label="メインメニュー"></nav>
+<dialog id="dlg"></dialog>
+<dialog id="cfm"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="flash"></div>
+<noscript>このアプリは JavaScript を有効にして開いてください。</noscript>
+<script>
+'use strict';
+/* =====================================================================
+   REFORGE  単一HTML版
+   構成: 1.共通  2.StorageService(保存)  3.Calc/Analytics(計算)
+         4.Progression(目標重量)  5.AIService(メニュー判定)  6.サンプル
+         7.画面部品  8.各画面  9.操作  10.起動
+   ===================================================================== */
+const APP = { name: 'REFORGE', version: '1.2.0', updated: '2026-12-31', schema: 1 };
+
+/* ---------- 1. 共通 ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const clone = o => JSON.parse(JSON.stringify(o));
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const r1 = n => Math.round((n + Number.EPSILON) * 10) / 10;
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+const toNum = (v, d = null) => { if (v === '' || v === null || v === undefined) return d; const n = Number(String(v).replace(/[０-９．]/g, c => c === '．' ? '.' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0))); return Number.isFinite(n) ? n : d; };
+const fmt = n => Number(n || 0).toLocaleString('ja-JP', { maximumFractionDigits: 1 });
+const kg = n => String(r2(n));
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(r1(n)).toFixed(1);
+
+const D = {
+  str(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+  today() { return D.str(); },
+  obj(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); },
+  add(s, n) { const d = D.obj(s); d.setDate(d.getDate() + n); return D.str(d); },
+  diff(a, b) { return Math.round((D.obj(b) - D.obj(a)) / 864e5); },
+  md(s) { const d = D.obj(s); return `${d.getMonth() + 1}/${d.getDate()}`; },
+  mdw(s) { const d = D.obj(s); return `${d.getMonth() + 1}/${d.getDate()}(${'日月火水木金土'[d.getDay()]})`; },
+  week(s) { const d = D.obj(s); return D.add(s, -((d.getDay() + 6) % 7)); },
+  rel(s) { const n = D.diff(D.today(), s); return n === 0 ? '今日' : n === 1 ? '明日' : n === -1 ? '昨日' : n > 0 ? `${n}日後` : `${-n}日前`; },
+  ok(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && D.str(D.obj(s)) === s; }
+};
+
+const PARTS = {
+  chest: { n: '胸', need: 3, big: 1 }, back: { n: '背中', need: 3, big: 1 }, legs: { n: '脚', need: 3, big: 1 },
+  glutes: { n: '尻', need: 3 }, shoulders: { n: '肩', need: 2 }, arms: { n: '腕', need: 2 }, core: { n: '体幹', need: 1 }
+};
+const PK = Object.keys(PARTS);
+const pn = a => a.map(p => PARTS[p]?.n).filter(Boolean).join('・');
+const TYPES = {
+  personal: { short: 'パーソナル', label: 'パーソナル', icon: 'user-round-check' },
+  self: { short: '自主', label: '自主トレ', icon: 'dumbbell' },
+  cardio: { short: '有酸素', label: '有酸素のみ', icon: 'footprints' },
+  off: { short: 'オフ', label: 'オフ', icon: 'moon' }
+};
+const COND = { 1: 'つらい', 2: '疲れ気味', 3: 'ふつう', 4: '良い', 5: '絶好調' };
+const KINDS = { form: 'フォーム注意点', cue: '意識ポイント', homework: '宿題' };
+const RESTS = [60, 90, 120, 180];
+const CARDIO = { incline: '傾斜ウォーキング', flat: 'トレッドミル（平地・ラン）', bike: 'エアロバイク', cross: 'クロストレーナー', other: 'その他' };
+
+const DEFAULT_SETTINGS = {
+  goal: 'ダイエット・ボディメイク（筋肉を維持・向上させながら脂肪を落とす）',
+  height: 165, startWeight: 68, startFat: 27, currentWeight: 63, currentFat: null, targetFat: 18,
+  personalGym: 'パーソナルジム', trainer: 'トレーナー', selfGym: 'フィットネスジム',
+  weekStrength: 2, weekCardio: 80, cardioMin: 40, cardioIncline: 10, cardioSpeed: 5,
+  step: 2.5, sound: true, vibrate: true, wake: true,
+  aiMode: 'mock', proxyUrl: ''
+};
+// [id, 名前, 主働筋, 補助筋, 複合種目か, 器具, 初回重量, 休憩, 上げ幅, 回数の下限, 上限, 単位]
+const EX = [
+  ['chestpress', 'チェストプレス', 'chest', ['shoulders', 'arms'], 1, 'マシン', 20, 90],
+  ['bench', 'ベンチプレス', 'chest', ['shoulders', 'arms'], 1, 'バーベル', 20, 120],
+  ['dbpress', 'ダンベルプレス', 'chest', ['shoulders', 'arms'], 1, 'ダンベル', 8, 90, 1],
+  ['pecfly', 'ペックフライ', 'chest', [], 0, 'マシン', 15, 60],
+  ['latpull', 'ラットプルダウン', 'back', ['arms'], 1, 'マシン', 25, 90],
+  ['row', 'シーテッドロウ', 'back', ['arms'], 1, 'ケーブル', 25, 90],
+  ['onerow', 'ワンハンドロウ', 'back', ['arms'], 1, 'ダンベル', 10, 90],
+  ['deadlift', 'デッドリフト', 'back', ['glutes', 'legs'], 1, 'バーベル', 30, 180],
+  ['legpress', 'レッグプレス', 'legs', ['glutes'], 1, 'マシン', 50, 120],
+  ['squat', 'スクワット', 'legs', ['glutes', 'core'], 1, 'バーベル', 20, 180],
+  ['legext', 'レッグエクステンション', 'legs', [], 0, 'マシン', 20, 60],
+  ['legcurl', 'レッグカール', 'legs', [], 0, 'マシン', 20, 60],
+  ['bulgarian', 'ブルガリアンスクワット', 'legs', ['glutes'], 1, 'ダンベル', 6, 90, 1],
+  ['hipthrust', 'ヒップスラスト', 'glutes', ['legs'], 1, 'バーベル', 30, 120],
+  ['rdl', 'ルーマニアンデッドリフト', 'glutes', ['legs', 'back'], 1, 'バーベル', 25, 120],
+  ['hipabd', 'ヒップアブダクション', 'glutes', [], 0, 'マシン', 25, 60, 2.5, 12, 15],
+  ['shpress', 'ショルダープレス', 'shoulders', ['arms'], 1, 'マシン', 10, 90],
+  ['sideraise', 'サイドレイズ', 'shoulders', [], 0, 'ダンベル', 3, 60, 1, 12, 15],
+  ['facepull', 'フェイスプル', 'shoulders', ['back'], 0, 'ケーブル', 10, 60, 2.5, 12, 15],
+  ['curl', 'アームカール', 'arms', [], 0, 'ダンベル', 5, 60, 1],
+  ['pushdown', 'トライセプスプレスダウン', 'arms', [], 0, 'ケーブル', 10, 60],
+  ['crunch', 'アブドミナルクランチ', 'core', [], 0, 'マシン', 15, 60, 2.5, 10, 15],
+  ['plank', 'プランク', 'core', [], 0, '自重', 0, 60, 0, 30, 60, 'sec'],
+  ['backext', 'バックエクステンション', 'core', ['glutes', 'back'], 0, '自重', 0, 60, 0, 10, 15]
+];
+const defaultExercises = () => EX.map(a => ({ id: a[0], name: a[1], part: a[2], sub: a[3], compound: !!a[4], equip: a[5], base: a[6], rest: a[7], inc: a[8] ?? 2.5, lo: a[9] ?? 8, hi: a[10] ?? 12, unit: a[11] || 'rep', bw: a[5] === '自重', sets: 3, updatedAt: 0 }));
+
+/* ---------- 2. StorageService: データの読み書きはすべてここを通る ----------
+   Supabase へ移すときは LocalAdapter と同じ read/write/remove を持つ
+   アダプターを作り、StorageService.init(新アダプター) に渡す。
+   画面側はメモリ上の写しを読むので、書き換えは不要。 */
+const LocalAdapter = {
+  prefix: 'reforge:',
+  async read(k) { const s = localStorage.getItem(this.prefix + k); return s === null ? null : JSON.parse(s); },
+  write(k, v) { localStorage.setItem(this.prefix + k, JSON.stringify(v)); },
+  remove(k) { localStorage.removeItem(this.prefix + k); }
+};
+const COLS = ['exercises', 'sessions', 'plans', 'body', 'cardio', 'notes'];
+function createStorage() {
+  let ad = null; const mem = {}; let onError = () => {};
+  const put = k => { try { const p = ad.write(k, mem[k]); if (p && p.catch) p.catch(onError); return true; } catch (e) { onError(e); return false; } };
+  const S = {
+    async init(adapter, errorHandler) {
+      ad = adapter; if (errorHandler) onError = errorHandler;
+      let fresh = false;
+      for (const k of [...COLS, 'settings', 'draft', 'meta']) {
+        try { mem[k] = await ad.read(k); }
+        catch (e) { mem[k] = null; onError(new Error('保存データの一部（' + k + '）を読めませんでした')); }
+      }
+      if (!mem.meta) { fresh = true; mem.meta = { schema: APP.schema }; }
+      for (const c of COLS) mem[c] = Array.isArray(mem[c]) ? S.normalize(c, mem[c]) : (c === 'exercises' ? defaultExercises() : []);
+      mem.settings = { ...DEFAULT_SETTINGS, ...(mem.settings || {}) };
+      return fresh;
+    },
+    all: c => mem[c],
+    get: (c, id) => mem[c].find(r => r.id === id),
+    upsert(c, rec) {
+      rec = { ...rec, id: rec.id || uid(), updatedAt: Date.now() };
+      const i = mem[c].findIndex(r => r.id === rec.id);
+      if (i < 0) mem[c].push(rec); else mem[c][i] = rec;
+      put(c); return rec;
+    },
+    remove(c, id) { mem[c] = mem[c].filter(r => r.id !== id); put(c); },
+    settings: () => mem.settings,
+    saveSettings(p) { Object.assign(mem.settings, p); put('settings'); },
+    draft: () => mem.draft,
+    saveDraft(d) { mem.draft = d; if (d) put('draft'); else ad.remove('draft'); },
+    meta: () => mem.meta,
+    saveMeta(p) { Object.assign(mem.meta, p); put('meta'); },
+    /* 型だけ整える。知らない項目は消さずに残す（データ欠落防止） */
+    normalize(c, list) {
+      const n = (v, d = 0) => toNum(v, d);
+      const arr = v => Array.isArray(v) ? v : [];
+      return list.filter(r => r && typeof r === 'object' && r.id != null && (c === 'exercises' || c === 'notes' || D.ok(r.date))).map(r => {
+        r = { ...r, id: String(r.id), updatedAt: n(r.updatedAt) };
+        if (c === 'exercises') { r.name = String(r.name || '名称なし'); r.part = PARTS[r.part] ? r.part : 'core'; r.sub = arr(r.sub).filter(p => PARTS[p]); r.base = n(r.base); r.rest = n(r.rest, 90); r.inc = n(r.inc, 2.5); r.lo = n(r.lo, 8); r.hi = Math.max(r.lo, n(r.hi, 12)); r.sets = n(r.sets, 3); }
+        if (c === 'sessions') { r.type = r.type === 'personal' ? 'personal' : 'self'; r.startedAt = n(r.startedAt); r.duration = n(r.duration); r.entries = arr(r.entries).filter(e => e && e.exId).map(e => ({ ...e, sets: arr(e.sets).map(s => ({ ...s, w: n(s.w), r: n(s.r), done: s.done !== false })) })); }
+        if (c === 'plans') { r.type = TYPES[r.type] ? r.type : 'self'; r.minutes = n(r.minutes, 60); r.condition = clamp(Math.round(n(r.condition, 3)), 1, 5); r.focus = arr(r.focus).filter(p => PARTS[p]); if (r.proposal && !Array.isArray(r.proposal.items)) r.proposal = null; }
+        if (c === 'body') { r.weight = n(r.weight, null); r.fat = n(r.fat, null); }
+        if (c === 'cardio') { r.kind = CARDIO[r.kind] ? r.kind : 'other'; for (const k of ['min', 'incline', 'speed', 'kcal']) r[k] = n(r[k]); }
+        if (c === 'notes') { r.kind = KINDS[r.kind] ? r.kind : 'form'; r.text = String(r.text || ''); r.date = D.ok(r.date) ? r.date : D.today(); }
+        return r;
+      });
+    },
+    exportAll() {
+      const data = {}; for (const c of COLS) data[c] = clone(mem[c]);
+      data.settings = clone(mem.settings); data.draft = clone(mem.draft ?? null); data.meta = clone(mem.meta);
+      return { app: APP.name, schema: APP.schema, version: APP.version, exportedAt: new Date().toISOString(), data };
+    },
+    check(obj) {
+      if (!obj || obj.app !== APP.name || !obj.data || typeof obj.data !== 'object') throw new Error('REFORGE のバックアップファイルではありません');
+      if (toNum(obj.schema, 99) > APP.schema) throw new Error('新しい版で作られたバックアップです。アプリを更新してください');
+      for (const c of COLS) if (!Array.isArray(obj.data[c])) throw new Error('ファイルの中身が足りません（' + c + '）');
+      return Object.fromEntries(COLS.map(c => [c, S.normalize(c, obj.data[c]).length]));
+    },
+    /* mode: merge=いまの記録に足す（同じidは更新が新しい方） / replace=入れ替え */
+    importAll(obj, mode) {
+      S.check(obj); S.backup();
+      for (const c of COLS) {
+        const inc = S.normalize(c, clone(obj.data[c]));
+        if (mode === 'replace') mem[c] = inc;
+        else { const m = new Map(mem[c].map(r => [r.id, r])); for (const r of inc) { const o = m.get(r.id); if (!o || r.updatedAt > o.updatedAt) m.set(r.id, r); } mem[c] = [...m.values()]; }
+      }
+      if (mode === 'replace') {
+        mem.settings = { ...DEFAULT_SETTINGS, ...(obj.data.settings || {}) };
+        const d = obj.data.draft; mem.draft = d && Array.isArray(d.entries) && D.ok(d.date) ? clone(d) : null;
+        mem.meta = { ...(obj.data.meta || {}), schema: APP.schema };
+      }
+      S.flush();
+    },
+    flush() { for (const k of [...COLS, 'settings', 'meta']) put(k); if (mem.draft) put('draft'); else ad.remove('draft'); },
+    backup() { try { const p = ad.write('autobackup', S.exportAll()); if (p && p.catch) p.catch(onError); } catch (e) { onError(e); } },
+    async lastBackup() { try { return await ad.read('autobackup'); } catch (e) { return null; } },
+    load(data) { for (const c of COLS) if (data[c]) mem[c] = data[c]; if ('draft' in data) mem.draft = data.draft; if (data.settings) mem.settings = data.settings; S.flush(); },
+    clearRecords() { S.backup(); for (const c of COLS) if (c !== 'exercises') mem[c] = []; mem.draft = null; S.flush(); },
+    clearSample() { S.backup(); for (const c of COLS) mem[c] = mem[c].filter(r => !r.sample); if (mem.draft && mem.draft.sample) mem.draft = null; S.flush(); },
+    hasSample: () => COLS.some(c => mem[c].some(r => r.sample))
+  };
+  return S;
+}
+const StorageService = createStorage();
+const DB = StorageService;
+
+/* ---------- 3. 計算 ---------- */
+const Calc = {
+  /* Epley式: 重量 × (1 + 回数/30)。1回のときは重量そのまま */
+  e1rm(w, r) { w = +w || 0; r = +r || 0; if (w <= 0 || r <= 0) return 0; return r === 1 ? w : w * (1 + r / 30); },
+  volume(sets) { return r2(sets.reduce((a, s) => a + (s.done ? s.w * s.r : 0), 0)); },
+  step(v, dir, step) { return Math.max(0, r2((+v || 0) + dir * step)); },
+  /* 目標までの達成率: (開始−現在)/(開始−目標) */
+  progress(start, now, target) { if (now == null || start === target) return 0; return clamp((start - now) / (start - target), 0, 1); },
+  lean(w, f) { return w * (1 - f / 100); },
+  weightAtFat(w, f, tf) { return Calc.lean(w, f) / (1 - tf / 100); },
+  /* 歩行・走行は ACSM の推定式、ほかは METs 概算 */
+  kcal(kind, min, incline, speed, weight) {
+    min = +min || 0; weight = +weight || 60;
+    if (kind === 'incline' || kind === 'flat') {
+      const v = (+speed || 0) * 1000 / 60, g = (+incline || 0) / 100; if (!v) return 0;
+      const vo2 = (+speed > 8 ? 0.2 * v + 0.9 * v * g : 0.1 * v + 1.8 * v * g) + 3.5;
+      return Math.round(vo2 * weight / 1000 * 5 * min);
+    }
+    return Math.round(({ bike: 6.8, cross: 5, other: 5 }[kind] || 5) * weight * min / 60 * 1.05);
+  }
+};
+const exOf = id => DB.get('exercises', id);
+const exName = e => exOf(e.exId)?.name || e.name || '（削除した種目）';
+const setText = (ex, s) => ex?.unit === 'sec' ? `${s.r}秒` : (ex?.bw && !s.w) ? `${s.r}回` : `${kg(s.w)}kg × ${s.r}`;
+
+const Analytics = {
+  sessions() { return [...DB.all('sessions')].sort((a, b) => a.date.localeCompare(b.date) || a.startedAt - b.startedAt); },
+  history(exId, { excludeId, until } = {}) {
+    const out = [];
+    for (const s of this.sessions()) {
+      if (s.id === excludeId || (until && s.date > until)) continue;
+      const es = s.entries.filter(e => e.exId === exId), sets = es.flatMap(e => e.sets.filter(x => x.done && x.r > 0));
+      if (sets.length) out.push({ date: s.date, sessionId: s.id, type: s.type, sets, target: es.find(e => e.target)?.target || null, w: Math.max(...sets.map(x => x.w)), e1: Math.max(...sets.map(x => Calc.e1rm(x.w, x.r))) });
+    }
+    return out;
+  },
+  best(exId, o) {
+    const b = { n: 0, w: 0, e1: 0, r: 0 };
+    for (const h of this.history(exId, o)) for (const s of h.sets) { b.n++; b.w = Math.max(b.w, s.w); b.e1 = Math.max(b.e1, Calc.e1rm(s.w, s.r)); b.r = Math.max(b.r, s.r); }
+    return b;
+  },
+  /* 1セットを自己ベスト b と比べ、更新した種類を返して b を進める */
+  judge(ex, s, b) {
+    const k = [], e1 = Calc.e1rm(s.w, s.r);
+    if (b.n > 0) {
+      if (s.w > b.w) k.push('最高重量');
+      if (e1 > b.e1 + 0.05) k.push('推定1RM');
+      if (ex?.bw && b.w === 0 && s.w === 0 && s.r > b.r) k.push(ex.unit === 'sec' ? '最長時間' : '最多回数');
+    }
+    b.n++; b.w = Math.max(b.w, s.w); b.e1 = Math.max(b.e1, e1); b.r = Math.max(b.r, s.r);
+    return k;
+  },
+  /* 記録から毎回計算するので、修正や削除をしても自己ベストがずれない */
+  prs() {
+    const best = {}, out = [];
+    for (const s of this.sessions()) for (const e of s.entries) {
+      const ex = exOf(e.exId), b = best[e.exId] ||= { n: 0, w: 0, e1: 0, r: 0 }, prev = { ...b }; let hit = null;
+      for (const x of e.sets) if (x.done && x.r > 0) { const k = this.judge(ex, x, b); if (k.length) hit = { kinds: [...new Set([...(hit?.kinds || []), ...k])], set: x, e1: b.e1 }; }
+      if (hit) { const dup = out.find(p => p.sessionId === s.id && p.exId === e.exId); if (dup) Object.assign(dup, hit); else out.push({ ...hit, prev, date: s.date, sessionId: s.id, exId: e.exId, name: exName(e) }); }
+    }
+    return out.reverse();
+  },
+  sessionVolume: s => s.entries.reduce((a, e) => a + Calc.volume(e.sets), 0),
+  weekStats(w0) {
+    const w1 = D.add(w0, 6), inw = x => x.date >= w0 && x.date <= w1;
+    const ss = DB.all('sessions').filter(inw);
+    return { count: ss.length, volume: ss.reduce((a, s) => a + this.sessionVolume(s), 0), cardio: DB.all('cardio').filter(inw).reduce((a, c) => a + c.min, 0) };
+  },
+  /* 部位ごとの負荷: 主働筋=1セット、補助筋=0.5セット */
+  loads(s) {
+    const L = {};
+    for (const e of s.entries) { const ex = exOf(e.exId) || (PARTS[e.part] ? { part: e.part, sub: [] } : null), n = e.sets.filter(x => x.done).length; if (!ex || !n) continue; L[ex.part] = (L[ex.part] || 0) + n; for (const p of ex.sub) L[p] = (L[p] || 0) + n / 2; }
+    return L;
+  },
+  recovery(date = D.today()) {
+    const R = {}; for (const p of PK) R[p] = { part: p, state: 'ok', pct: 1, days: null, need: PARTS[p].need, sets10: 0, type: null };
+    for (const s of this.sessions()) {
+      const d = D.diff(s.date, date); if (d < 0) continue;
+      const L = this.loads(s);
+      for (const p in L) {
+        const r = R[p]; if (d <= 10) r.sets10 += L[p];
+        if (L[p] < 2) continue;                       // ごく軽い補助だけなら疲労とみなさない
+        const need = Math.max(1, PARTS[p].need + (L[p] >= 9 ? 1 : 0) - (L[p] < 4 ? 1 : 0)), pct = Math.min(1, d / need);
+        if (r.days === null || d < r.days) { r.days = d; r.type = s.type; r.lastDate = s.date; }
+        if (pct < r.pct) { r.pct = pct; r.need = need; r.state = need - d <= 1 && d > 0 ? 'warn' : 'bad'; }
+      }
+    }
+    return R;
+  },
+  body() {
+    const S = DB.settings(), B = [...DB.all('body')].sort((a, b) => a.date.localeCompare(b.date));
+    const w = B.filter(b => b.weight != null), f = B.filter(b => b.fat != null);
+    return { list: B, weight: w.at(-1)?.weight ?? S.currentWeight ?? S.startWeight, fat: f.at(-1)?.fat ?? S.currentFat, w, f };
+  },
+  nextPlan() {
+    const t = D.today();
+    return DB.all('plans').filter(p => p.type !== 'off' && p.date >= t && !(p.date === t && planDone(p))).sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+  }
+};
+const planDone = p => p.type === 'cardio' ? DB.all('cardio').some(c => c.date === p.date) : p.type === 'off' ? p.date < D.today() : DB.all('sessions').some(s => s.date === p.date && s.type === p.type);
+const STATE = { ok: ['回復済', 'b-ok', 'check', '#C6F135'], warn: ['注意', 'b-warn', 'alert-triangle', '#FBBF24'], bad: ['回復中', 'b-bad', 'battery-low', '#FB7185'] };
+
+/* ヘルスケア取り込み: iPhoneの「ショートカット」が作った文字を読む。
+   1行に1件「W,2026-12-31 07:10,60.5」(W=体重 F=体脂肪率)。単位つきや 0.242 の形でもよい */
+const HealthImport = {
+  parse(text) {
+    const best = {};
+    for (const line of String(text || '').split(/[\r\n;]+/)) {
+      const m = line.trim().match(/^([WF])\s*[,，]\s*(\d{4})[-\/.年](\d{1,2})[-\/.月](\d{1,2})日?[T\s]*(\d{1,2}:\d{2})?[^,，]*[,，]\s*([\d.]+)\s*(\S*)/i); if (!m) continue;
+      const k = m[1].toUpperCase() === 'W' ? 'weight' : 'fat', date = [m[2], m[3].padStart(2, '0'), m[4].padStart(2, '0')].join('-'), time = (m[5] || '').padStart(5, '0'); let v = toNum(m[6]);
+      if (v === null || !D.ok(date) || date > D.today()) continue;
+      if (k === 'weight' && /^(lb|ポンド)/i.test(m[7])) v *= 0.45359237;
+      if (k === 'fat' && v <= 1) v *= 100;
+      v = r1(v); if (k === 'weight' ? v < 20 || v > 300 : v < 2 || v > 70) continue;
+      const d = best[date] ||= {}; if (!d[k] || time > d[k].time) d[k] = { v, time };          // 同じ日は最後に測った値
+    }
+    return Object.entries(best).map(([date, o]) => ({ date, weight: o.weight?.v ?? null, fat: o.fat?.v ?? null })).sort((a, b) => a.date.localeCompare(b.date));
+  },
+  /* 手入力した値は書きかえず、空いている所だけ埋める。hk には取り込んだ値の項目名を残す */
+  apply(rows, db = DB) {
+    let n = 0;
+    for (const row of rows) {
+      const old = db.all('body').find(b => b.date === row.date && !b.sample), rec = { sleep: null, memo: '', ...(old || {}), date: row.date }, hk = new Set(old?.hk || []); let ch = false;
+      for (const k of ['weight', 'fat']) { if (row[k] === null || (rec[k] != null && !hk.has(k)) || rec[k] === row[k]) continue; rec[k] = row[k]; hk.add(k); ch = true; }
+      if (!ch) continue; for (const k of ['weight', 'fat']) rec[k] ??= null; rec.hk = [...hk];
+      for (const s of db.all('body').filter(b => b.date === row.date && b.sample)) db.remove('body', s.id);
+      db.upsert('body', rec); n++;
+    }
+    return n;
+  }
+};
+
+/* ---------- 4. 目標重量・回数（漸進性過負荷） ---------- */
+const Progression = {
+  /* その日に「目標どおりできたか」と、実際に全セットで出せた重量・回数 */
+  result(h) {
+    const tw = h.target ? h.target.w : h.w, work = h.sets.filter(s => s.w >= tw).sort((a, b) => b.w - a.w || b.r - a.r);
+    const tr = h.target ? h.target.r : Math.min(...work.map(s => s.r)), ts = h.target ? h.target.sets : work.length;
+    const goal1 = Calc.e1rm(tw, tr), ok = work.filter(s => s.r >= tr || (s.w > tw && Calc.e1rm(s.w, s.r) >= goal1));   // 目標より重い重さで同等以上なら達成とみなす
+    const cleared = ok.length >= ts, use = ok.slice(0, ts);
+    return { tw, tr, ts, cleared, w: cleared ? Math.min(...use.map(s => s.w)) : tw, r: cleared ? Math.min(...use.map(s => s.r)) : tr, reached: work.length > 0 };
+  },
+  next(exId, { condition = 3, date = D.today(), excludeId } = {}) {
+    const ex = exOf(exId); if (!ex) return null;
+    const H = Analytics.history(exId, { excludeId, until: date }), unit = ex.unit === 'sec' ? '秒' : '回';
+    const o = { w: ex.base, r: ex.lo, sets: ex.sets, rest: snapRest(ex.rest), kind: 'first', why: '初めての種目なので、軽めの重さでフォームを確認' };
+    if (H.length) {
+      const L = H.at(-1), R = this.result(L), t = `${kg(R.w)}kg × ${R.r}${unit}`;
+      if (R.cleared) {
+        if (ex.bw && R.w === 0) { const a = ex.unit === 'sec' ? 5 : 1; Object.assign(o, { w: 0, r: R.r + a, kind: 'up', why: `前回 ${R.r}${unit} をクリア。＋${a}${unit}` }); }
+        else if (R.r >= ex.hi) Object.assign(o, { w: r2(R.w + ex.inc), r: ex.lo, kind: 'up', why: `前回 ${t} をクリア。＋${kg(ex.inc)}kg に上げて ${ex.lo}${unit}から` });
+        else { const a = R.r > R.tr ? 2 : 1, r = Math.min(ex.hi, R.r + a); Object.assign(o, { w: R.w, r, kind: 'up', why: `前回 ${t} をクリア。同じ重さで＋${r - R.r}${unit}` }); }
+      } else if (!R.reached) {
+        const top = L.sets.filter(s => s.w === L.w); Object.assign(o, { w: L.w, r: clamp(Math.min(...top.map(s => s.r)), 1, ex.hi), kind: 'keep', why: `前回は ${kg(L.w)}kg まで。その重さで回数をそろえる` });
+      } else {
+        const P = H.at(-2), pr = P && this.result(P), twice = pr && !pr.cleared && pr.tw === R.tw && !ex.bw;
+        Object.assign(o, twice ? { w: this.down(R.tw, .95, ex), r: R.tr, kind: 'down', why: `${kg(R.tw)}kg で2回続けて未達。少し下げて立て直す` } : { w: R.tw, r: R.tr, kind: 'keep', why: `前回は ${kg(R.tw)}kg × ${R.tr}${unit} に届かず。同じ目標でもう一度` });
+      }
+      const gap = D.diff(L.date, date);
+      if (gap >= 21 && !ex.bw) { const from = Math.min(o.w, L.w); Object.assign(o, { w: this.down(from, .9, ex), r: ex.lo, kind: 'down', why: `${gap}日ぶりなので約1割下げて再開` }); }
+    }
+    if (condition <= 2) { if (!ex.bw) o.w = this.down(o.w, condition === 1 ? .85 : .9, ex); o.sets = Math.max(2, o.sets - 1); o.kind = 'down'; o.why += '。体調に合わせて重さとセット数を減らす'; }
+    return o;
+  },
+  down(w, k, ex) { const inc = ex.inc || 1; return w <= inc ? w : Math.max(inc, r2(Math.floor(w * k / inc + 1e-9) * inc)); }
+};
+const snapRest = s => RESTS.reduce((a, b) => Math.abs(b - s) < Math.abs(a - s) ? b : a);
+
+/* ---------- 5. AIService: 判定の頭脳。画面とは JSON だけでやり取りする ---------- */
+const AIService = {
+  /* 判定材料。モックにもプロキシにも同じものを渡す */
+  buildContext(plan) {
+    const S = DB.settings(), B = Analytics.body(), rec = Analytics.recovery(plan.date), from = D.add(plan.date, -10);
+    return {
+      plan: { date: plan.date, type: plan.type, minutes: plan.minutes, condition: plan.condition, focus: plan.focus },
+      profile: { goal: S.goal, height: S.height, weight: B.weight, bodyFat: B.fat, targetFat: S.targetFat, cardioDefault: { min: S.cardioMin, incline: S.cardioIncline, speed: S.cardioSpeed } },
+      recovery: PK.map(p => ({ part: p, state: rec[p].state, days: rec[p].days, setsIn10Days: rec[p].sets10 })),
+      history: Analytics.sessions().filter(s => s.date >= from && s.date <= plan.date).map(s => ({ date: s.date, type: s.type, volume: Analytics.sessionVolume(s), parts: Object.keys(Analytics.loads(s)), exercises: s.entries.map(e => ({ exId: e.exId, sets: e.sets.filter(x => x.done).map(x => [x.w, x.r]) })) })),
+      upcomingPersonal: DB.all('plans').filter(p => p.type === 'personal' && p.date > plan.date && D.diff(plan.date, p.date) <= 2).map(p => ({ date: p.date, focus: p.focus })),
+      exercises: DB.all('exercises').map(e => ({ exId: e.id, name: e.name, part: e.part, sub: e.sub, compound: e.compound, equip: e.equip, next: Progression.next(e.id, { condition: plan.condition, date: plan.date }), homework: DB.all('notes').some(n => n.exId === e.id && n.kind === 'homework' && !n.done), used: Analytics.history(e.id, { until: plan.date }).length }))
+    };
+  },
+  async propose(plan) {
+    const ctx = this.buildContext(plan), S = DB.settings();
+    if (S.aiMode === 'proxy') {
+      try { return { ...this.sanitize(await this.callProxy(S.proxyUrl, { action: 'propose', context: ctx }), ctx), source: 'proxy' }; }
+      catch (e) { return { ...this.mock(ctx), source: 'mock', notice: `外部AIにつながらなかったため、内蔵の判定を使いました（${e.message}）` }; }
+    }
+    return { ...this.mock(ctx), source: 'mock' };
+  },
+  /* APIキーは送らない・持たない。キーはプロキシ（GAS / Workers）側だけに置く。
+     text/plain で送るのは、GAS がブラウザの事前確認(OPTIONS)に対応しないため */
+  async callProxy(url, body) {
+    if (!/^https:\/\//.test(url || '')) throw new Error('プロキシURLは https:// で始まるものを設定してください');
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000);
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: APP.name, version: 1, ...body }), signal: ac.signal, credentials: 'omit' });
+      if (!res.ok) throw new Error('応答エラー ' + res.status);
+      let j; try { j = await res.json(); } catch (e) { throw new Error('応答がJSONではありません'); }
+      if (j && j.error) throw new Error(String(j.error).slice(0, 80));
+      return j;
+    } catch (e) { throw new Error(e.name === 'AbortError' ? '30秒待っても応答なし' : e.message === 'Failed to fetch' || e.name === 'TypeError' ? '通信できません' : e.message); }
+    finally { clearTimeout(t); }
+  },
+  /* 外部の返答は信用せず、種目・数値を確認してから使う */
+  sanitize(j, ctx) {
+    j = j && (j.proposal || j); if (!j || typeof j !== 'object') throw new Error('提案の形式が違います');
+    const str = (v, n) => String(v ?? '').slice(0, n), items = [];
+    for (const i of Array.isArray(j.items) ? j.items.slice(0, 12) : []) {
+      const e = i && ctx.exercises.find(x => x.exId === i.exId || x.name === i.name); if (!e) continue;
+      items.push({ exId: e.exId, name: e.name, w: r2(clamp(toNum(i.weight ?? i.w, e.next.w), 0, 500)), r: Math.round(clamp(toNum(i.reps ?? i.r, e.next.r), 1, 300)), sets: Math.round(clamp(toNum(i.sets, 3), 1, 10)), rest: snapRest(toNum(i.rest, 90)), why: str(i.reason ?? i.why, 200) });
+    }
+    const c = j.cardio, cardio = c && toNum(c.min, 0) > 0 ? { kind: CARDIO[c.kind] ? c.kind : 'incline', min: Math.round(clamp(toNum(c.min), 1, 180)), incline: clamp(toNum(c.incline, 0), 0, 40), speed: clamp(toNum(c.speed, 5), 0, 25) } : null;
+    if (!items.length && !cardio) throw new Error('使える種目が返ってきませんでした');
+    if (cardio) cardio.kcal = Calc.kcal(cardio.kind, cardio.min, cardio.incline, cardio.speed, ctx.profile.weight);
+    const targets = (Array.isArray(j.targets) ? j.targets : []).filter(p => PARTS[p]);
+    return { targets: targets.length ? targets : [...new Set(items.map(i => ctx.exercises.find(e => e.exId === i.exId).part))], headline: str(j.headline, 80) || '今日のメニュー', items, cardio, reasons: (Array.isArray(j.reasons) ? j.reasons : []).slice(0, 8).map(x => str(x, 240)) };
+  },
+  /* 内蔵の判定（APIキー不要） */
+  mock(ctx) {
+    const { plan, profile: P } = ctx, S = DB.settings(), c = plan.condition, tired = c <= 2;
+    const R = Object.fromEntries(ctx.recovery.map(r => [r.part, r]));
+    const cardioOf = (min, legs) => { if (min < 5) return null; const incline = tired ? Math.min(3, P.cardioDefault.incline) : legs ? Math.min(6, P.cardioDefault.incline) : P.cardioDefault.incline, speed = tired ? Math.min(4.5, P.cardioDefault.speed) : P.cardioDefault.speed; return { kind: 'incline', min, incline, speed, kcal: Calc.kcal('incline', min, incline, speed, P.weight) }; };
+    const days = d => d === null ? 'しばらく記録なし' : d === 0 ? '当日' : `中${d - 1}日`;
+    if (plan.type === 'off') return { targets: [], headline: '今日はしっかり休む日', items: [], cardio: null, reasons: ['筋肉は休んでいる間に回復します。睡眠とたんぱく質を優先しましょう。'] };
+    if (plan.type === 'cardio') {
+      const cd = cardioOf(clamp(Math.min(plan.minutes - 5, P.cardioDefault.min), 10, 180), R.legs.state !== 'ok');
+      return { targets: [], headline: `傾斜ウォーキング ${cd.min}分で脂肪燃焼`, items: [], cardio: cd, reasons: [R.legs.state !== 'ok' ? `脚が${STATE[R.legs.state][0]}なので、傾斜を${cd.incline}%に抑えました。` : `脚は回復済なので、傾斜${cd.incline}%を目安にします。`, '会話がぎりぎりできる強さを保つのが目安です。'] };
+    }
+    // 1) 部位に点数をつける
+    const soon = ctx.upcomingPersonal.flatMap(u => u.focus);
+    const score = p => { const r = R[p]; let s = { ok: 100, warn: 35, bad: -60 }[r.state] + Math.min(r.days ?? 14, 14) * 3 + (PARTS[p].big ? 15 : 0) + clamp(10 - r.setsIn10Days, 0, 10) * 2; if (plan.focus.includes(p)) s += r.state === 'bad' ? 130 : 200; if (soon.includes(p) && !plan.focus.includes(p)) s -= 70; return s; };
+    const rank = PK.map(p => [p, score(p)]).sort((a, b) => b[1] - a[1]);
+    const nT = Math.max(plan.minutes >= 75 ? 3 : 2, Math.min(3, plan.focus.length)), targets = rank.slice(0, nT).map(x => x[0]);
+    // 2) 時間を配分する（準備5分＋筋トレ＋有酸素）
+    const ratio = plan.minutes <= 45 ? .25 : plan.minutes < 75 ? .3 : .4;
+    const cMin = Math.min(P.cardioDefault.min, Math.round((plan.minutes - 5) * ratio / 5) * 5), avail = plan.minutes - 5 - cMin;
+    // 3) 種目を選ぶ
+    const pool = {}; for (const p of targets) pool[p] = ctx.exercises.filter(e => e.part === p).map(e => [e, (e.compound ? 30 : 0) + (e.used ? 25 : 0) + (e.homework ? 20 : 0) + (e.equip === 'マシン' ? 8 : 0) - (e.sub.some(q => R[q].state === 'bad') ? 30 : 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const cost = e => e.next.sets * (45 + e.next.rest) / 60 + 1.5, items = []; let used = 0;
+    for (let round = 0; round < 3; round++) for (const p of targets) { const e = pool[p][round]; if (!e) continue; if (used + cost(e) > avail && items.length >= 2) continue; if (c === 1 && items.length >= 3) continue; used += cost(e); items.push(e); }
+    items.sort((a, b) => (b.compound - a.compound) || ((a.part === 'core') - (b.part === 'core')));
+    const cardio = cardioOf(cMin, targets.includes('legs'));
+    // 4) 根拠を書く
+    const why = [], last = ctx.history.at(-1), avoid = PK.filter(p => !targets.includes(p) && R[p].state !== 'ok');
+    if (last) { const d = D.diff(last.date, plan.date), who = last.type === 'personal' ? `${S.trainer}との前回パーソナル（${S.personalGym}）` : `前回の自主トレ（${S.selfGym}）`; const main = Object.entries(Analytics.loads(DB.all('sessions').find(s => s.date === last.date && s.type === last.type) || { entries: [] })).filter(x => x[1] >= 3).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]); why.push(`${who}で${pn(main) || '全身'}を実施して${days(d)}。${avoid.length ? `${pn(avoid)}は回復途中のため主役から外しました。` : PK.every(p => R[p].state === 'ok') ? 'どの部位も回復しています。' : ''}`); }
+    const okT = targets.filter(p => R[p].state === 'ok'); if (okT.length && okT.every(p => R[p].days === null)) why.push(`最近の記録がないので、${pn(okT)}から始めます。記録がたまるほど、回復と重さの判定が正確になります。`);
+    else if (okT.length) why.push(okT.map(p => `${PARTS[p].n}は${R[p].days === null ? '最近の記録がなく' : `${days(R[p].days)}で回復済`}`).join('、') + `。直近10日のセット数（${okT.map(p => `${PARTS[p].n}${r1(R[p].setsIn10Days)}`).join('・')}）も見て優先しました。`);
+    const forced = targets.filter(p => R[p].state !== 'ok'); if (forced.length) why.push(`${pn(forced)}はまだ${STATE[R[forced[0]].state][0]}です。${plan.focus.some(p => forced.includes(p)) ? 'ご希望に合わせて入れましたが、' : ''}張りや痛みがあれば重さを下げるか中止してください。`);
+    if (soon.length) why.push(`2日以内のパーソナルで${pn([...new Set(soon)])}を予定しているため、重ならないように調整しました。`);
+    const hw = items.filter(e => e.homework); if (hw.length) why.push(`${hw.map(e => e.name).join('、')}は${S.trainer}の宿題があるため入れました。`);
+    if (tired) why.push(`体調が「${COND[c]}」なので、重さとセット数を減らしています。無理なら有酸素だけでも十分です。`);
+    why.push(`${plan.minutes}分のうち準備5分、筋トレ約${Math.round(used)}分${cardio ? `、有酸素${cardio.min}分` : ''}。筋肉を残して脂肪を落とすため、筋トレを先に行います。`);
+    if (plan.type === 'personal') why.unshift(`当日は${S.trainer}の指導を優先し、この内容は相談用に使ってください。`);
+    return { targets, headline: tired ? `${pn(targets)}を軽めに。動けたら十分` : `${pn(targets)}が狙い目${c >= 4 ? '。自己ベストを取りに行こう' : ''}`, items: items.map(e => ({ exId: e.exId, name: e.name, w: e.next.w, r: e.next.r, sets: e.next.sets, rest: e.next.rest, why: e.next.why })), cardio, reasons: why };
+  }
+};
+
+/* ---------- 6. サンプルデータ（日付は「今日」から逆算） ---------- */
+function sampleData() {
+  const T = D.today(), day = n => D.add(T, n), tag = { sample: true, updatedAt: 1 };
+  const sess = [
+    [-35, 'self', 58, [['legpress', 60, 10], ['chestpress', 20, 10], ['legcurl', 20, 10], ['plank', 0, 30]]],
+    [-31, 'personal', 60, [['latpull', 27.5, 10], ['row', 25, 10], ['hipthrust', 40, 10]]],
+    [-28, 'self', 62, [['legpress', 60, 12], ['chestpress', 20, 12], ['legext', 20, 10], ['plank', 0, 35]]],
+    [-24, 'personal', 60, [['latpull', 30, 8], ['row', 27.5, 10], ['shpress', 10, 10], ['bench', 25, 8]]],
+    [-21, 'self', 65, [['legpress', 65, 10], ['chestpress', 22.5, 10], ['legcurl', 20, 12], ['plank', 0, 40]]],
+    [-17, 'personal', 60, [['rdl', 30, 10], ['hipthrust', 45, 10], ['latpull', 30, 10]]],
+    [-14, 'self', 60, [['legpress', 65, 12], ['chestpress', 22.5, 12], ['legext', 22.5, 12], ['hipabd', 25, 12]]],
+    [-10, 'personal', 60, [['latpull', 32.5, 8], ['row', 30, 10], ['shpress', 12.5, 8], ['hipthrust', 47.5, 10]]],
+    [-7, 'self', 63, [['legpress', 70, 10], ['chestpress', 25, 9], ['legcurl', 22.5, 10], ['crunch', 15, 12]]],
+    [-3, 'personal', 60, [['latpull', 35, 8], ['row', 32.5, 10], ['onerow', 12.5, 10], ['curl', 6, 12]]]
+  ];
+  const memo = { '-3': '背中をしっかり追い込み。ラットプルは肩が上がらなくなってきたとほめられた。', '-7': 'レッグプレス70kgに到達。', '-17': 'ヒンジ動作の練習。もも裏の伸びを感じられた。' };
+  const S = DEFAULT_SETTINGS;
+  return {
+    exercises: defaultExercises(),
+    sessions: sess.map(([d, type, dur, es], i) => ({ ...tag, id: 'smp-s' + i, date: day(d), type, gym: type === 'personal' ? S.personalGym : S.selfGym, startedAt: D.obj(day(d)).getTime(), duration: dur, memo: memo[d] || '', entries: es.map(([exId, w, r]) => ({ exId, name: EX.find(e => e[0] === exId)[1], target: type === 'self' ? { w, r: exId === 'chestpress' && r === 9 ? 8 : r, sets: 3, rest: 90 } : null, sets: [0, 1, 2].map(() => ({ w, r, done: true })) })) })),
+    plans: [[0, 'self', 60, 4, []], [1, 'off', 60, 3, []], [4, 'personal', 60, 3, ['back', 'glutes']], [7, 'self', 60, 3, []], [9, 'cardio', 45, 3, []], [11, 'personal', 60, 3, []]].map(([d, type, minutes, condition, focus], i) => ({ ...tag, id: 'smp-p' + i, date: day(d), type, minutes, condition, focus, time: type === 'personal' ? '19:00' : '', memo: '', proposal: null })),
+    body: [[-112, 68, 27], [-98, 67.4, 26.6], [-84, 66.7, 26.1], [-70, 66, 25.6], [-56, 65.4, 25.1], [-42, 64.7, 24.6], [-35, 64.4, 24.3], [-28, 64.1, 24.1], [-21, 63.6, 23.8], [-14, 63.5, 23.7], [-7, 63.2, 23.4], [-1, 63, 23.2]].map(([d, weight, fat], i) => ({ ...tag, id: 'smp-b' + i, date: day(d), weight, fat, sleep: [6.5, 7, 6, 7.5][i % 4], memo: d === -112 ? 'ボディメイク開始' : d === -14 ? '外食が続いて停滞気味' : d === -1 ? 'よく眠れて体が軽い' : '' })),
+    cardio: [[-35, 20, 8, 4.8, 'smp-s0'], [-28, 25, 8, 5, 'smp-s2'], [-21, 20, 10, 5, 'smp-s4'], [-19, 40, 10, 5], [-14, 25, 10, 5, 'smp-s6'], [-12, 40, 10, 5], [-7, 20, 10, 5, 'smp-s8'], [-5, 40, 12, 5], [-1, 40, 10, 5]].map(([d, min, incline, speed, sessionId], i) => ({ ...tag, id: 'smp-c' + i, date: day(d), kind: 'incline', min, incline, speed, kcal: Calc.kcal('incline', min, incline, speed, 64), sessionId: sessionId || null, memo: '' })),
+    notes: [['latpull', 'form', '肩をすくめない。先に肩甲骨を下げてから、ひじを腰に近づける。', -3], ['latpull', 'homework', '自主トレ前に肩甲骨を下げる動きを10回。', -3], ['legpress', 'form', 'ひざはつま先と同じ向き。腰がシートから浮く手前で止める。', -17], ['legpress', 'cue', 'かかとで押す。下ろす動きは3秒かける。', -17], ['chestpress', 'cue', '胸を張ったまま、ひじを内に寄せる意識で押す。', -24], ['hipthrust', 'form', 'あごを引き、上で1秒止める。腰を反らさない。', -10], ['row', 'form', '上体を倒さず、みぞおちに引く。', -10]].map(([exId, kind, text, d], i) => ({ ...tag, id: 'smp-n' + i, exId, kind, text, date: day(d), trainer: S.trainer, done: false })),
+    draft: null
+  };
+}
+/* ---------- 7. 画面部品 ---------- */
+const ic = n => `<i data-lucide="${n}" aria-hidden="true"></i>`;
+const icons = () => { if (window.lucide) lucide.createIcons(); };
+const V = { view: 'home', wtab: 'run', month: D.today().slice(0, 7), day: D.today(), form: null, busy: false, btab: 'body', bodyEdit: null, cardioEdit: null, shareId: null, shareBody: false, shareText: null };
+const UI = {
+  toast(msg, cls = '', ms = 2600) { const t = document.createElement('div'); t.className = 'toast ' + cls; if (cls === 'pr') t.innerHTML = msg; else t.textContent = msg; $('#toast').append(t); setTimeout(() => t.remove(), ms); },
+  open(html, after) { const d = $('#dlg'); Charts.kill('dlg'); d.innerHTML = `<div class="dlg">${html}</div>`; if (!d.open) d.showModal(); d.scrollTop = 0; icons(); if (after) after(); },
+  close() { const d = $('#dlg'); if (d.open) d.close(); Charts.kill('dlg'); d.innerHTML = ''; },
+  confirm(title, body, yes, { danger = false, no = 'やめる', alt = null } = {}) {
+    return new Promise(res => {
+      const d = $('#cfm'); let out = false;
+      d.innerHTML = `<div class="dlg"><h2>${esc(title)}</h2><div class="small mute" style="white-space:pre-line">${esc(body)}</div><div class="grid gap-2"><button class="btn ${danger ? 'btn-coral' : 'btn-lime'}" data-r="yes">${esc(yes)}</button>${alt ? `<button class="btn" data-r="alt">${esc(alt)}</button>` : ''}<button class="btn btn-line" data-r="no">${esc(no)}</button></div></div>`;
+      d.onclick = e => { const b = e.target.closest('[data-r]'); if (b) { out = b.dataset.r === 'no' ? false : b.dataset.r; d.close(); } };
+      d.onclose = () => res(out); d.showModal();
+    });
+  },
+  head(t, sub) { return `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2>${t}</h2>${sub ? `<div class="small mute">${sub}</div>` : ''}</div><button class="icon" style="margin:-8px -8px 0 0" data-act="close" aria-label="閉じる">${ic('x')}</button></div>`; },
+  sw(on, act, label, sub = '') { return `<button class="sw" role="switch" aria-checked="${!!on}" data-act="${act}"><span>${label}${sub ? `<span class="block tiny mute">${sub}</span>` : ''}</span><i></i></button>`; },
+  confetti() {
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    $('#confetti')?.remove(); const c = document.createElement('canvas'); c.id = 'confetti'; document.body.append(c);
+    const W = c.width = innerWidth, H = c.height = innerHeight, g = c.getContext('2d'), col = ['#C6F135', '#22D3EE', '#F3F6FA', '#8FB31B'];
+    const P = Array.from({ length: 110 }, (_, i) => ({ x: W / 2 + (Math.random() - .5) * 120, y: H * .34, vx: (Math.random() - .5) * 15, vy: -5 - Math.random() * 11, s: 5 + Math.random() * 7, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: col[i % 4] }));
+    const t0 = performance.now();
+    (function f(t) { const e = t - t0; g.clearRect(0, 0, W, H); g.globalAlpha = clamp((2000 - e) / 500, 0, 1); for (const p of P) { p.vy += .38; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.a += p.va; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); g.restore(); } if (e < 2000) requestAnimationFrame(f); else c.remove(); })(t0);
+  },
+  async copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+      const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) { ok = false; } t.remove(); return ok;
+    }
+  },
+  download(name, text, type) { const u = URL.createObjectURL(new Blob([text], { type })), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); }
+};
+
+const Charts = {
+  live: {},
+  kill(group) { for (const k in this.live) if (!group || this.live[k].group === group) { this.live[k].chart.destroy(); delete this.live[k]; } },
+  make(id, group, cfg) {
+    const el = document.getElementById(id); if (!el) return;
+    if (!window.Chart) { el.parentElement.innerHTML = '<p class="small mute">グラフの部品を読み込めませんでした。通信できる場所で開き直すと表示されます。記録は保存されています。</p>'; return; }
+    Chart.defaults.font.family = 'Barlow Condensed, Hiragino Sans, Yu Gothic UI, sans-serif'; Chart.defaults.font.size = 13; Chart.defaults.color = '#94A1B5';
+    this.live[id] = { group, chart: new Chart(el, cfg) };
+  },
+  opts(unit, x, y) { return { responsive: true, maintainAspectRatio: false, animation: { duration: 350 }, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#202938', titleColor: '#94A1B5', bodyColor: '#F3F6FA', bodyFont: { size: 17, weight: '600' }, padding: 10, displayColors: false, filter: i => i.dataset.label !== '目標', callbacks: { title: i => i[0] ? (x === 'time' ? D.mdw(D.str(new Date(i[0].parsed.x))) : i[0].label) : '', label: i => `${fmt(i.parsed.y)}${unit}` } } }, scales: { x: { type: x === 'time' ? 'linear' : 'category', grid: { display: false }, border: { color: 'rgba(255,255,255,.14)' }, ticks: { maxRotation: 0, maxTicksLimit: 6, ...(x === 'time' ? { callback: v => D.md(D.str(new Date(v))) } : {}) } }, y: { ...y, grid: { color: 'rgba(255,255,255,.06)' }, border: { display: false }, ticks: { maxTicksLimit: 5, callback: v => fmt(v) } } } }; },
+  /* pts: [{date,y}] を実際の日付の間隔で描く */
+  line(id, group, pts, color, unit, target) {
+    const d = pts.map(p => ({ x: D.obj(p.date).getTime(), y: p.y })); if (!d.length) return;
+    const o = this.opts(unit, 'time', { grace: '8%' }); if (d.length > 1) { o.scales.x.min = d[0].x; o.scales.x.max = d.at(-1).x; } else { o.scales.x.min = d[0].x - 864e5 * 3; o.scales.x.max = d[0].x + 864e5 * 3; }
+    const sets = [{ label: '実績', data: d, borderColor: color, backgroundColor: color + '1F', fill: 'start', borderWidth: 2, tension: .25, pointRadius: d.map((_, i) => i === d.length - 1 ? 5 : 0), pointHitRadius: 18, pointHoverRadius: 5, pointBackgroundColor: color, pointBorderColor: '#131822', pointBorderWidth: 2, clip: false }];
+    if (target != null) sets.push({ label: '目標', data: [{ x: o.scales.x.min, y: target }, { x: o.scales.x.max, y: target }], borderColor: '#94A1B5', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, pointHitRadius: 0, pointHoverRadius: 0 });
+    this.make(id, group, { type: 'line', data: { datasets: sets }, options: o });
+  },
+  bars(id, group, labels, vals, unit) { this.make(id, group, { type: 'bar', data: { labels, datasets: [{ data: vals, backgroundColor: vals.map((_, i) => i === vals.length - 1 ? '#C6F135' : '#5B7420'), borderRadius: 4, maxBarThickness: 26 }] }, options: this.opts(unit, 'cat', { beginAtZero: true }) }); }
+};
+
+/* 休憩タイマー: 終了時刻で管理するので、画面を切り替えてもずれない */
+const Timer = {
+  id: null, ctx: null, ended: 0,
+  unlock() { try { this.ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { this.ctx = null; } },
+  start(sec) { const d = DB.draft(); if (!d) return; d.timer = { end: Date.now() + sec * 1000, total: sec }; DB.saveDraft(d); this.ended = 0; this.run(); renderDock(); },
+  run() { clearInterval(this.id); this.id = setInterval(() => this.tick(), 250); },
+  left() { const t = DB.draft()?.timer; return t ? Math.max(0, Math.ceil((t.end - Date.now()) / 1000)) : 0; },
+  stop() { const d = DB.draft(); if (d) { d.timer = null; DB.saveDraft(d); } clearInterval(this.id); this.ended = 0; renderDock(); },
+  add(s) { const d = DB.draft(); if (d?.timer) { d.timer.end = Math.max(Date.now(), d.timer.end) + s * 1000; d.timer.total += s; DB.saveDraft(d); if (this.ended) { this.ended = 0; this.run(); renderDock(); } else this.tick(); } },
+  tick() {
+    const d = DB.draft(), t = d?.timer; if (!t) { clearInterval(this.id); return; }
+    const l = this.left(), n = $('#tleft'), b = $('#tbar'); if (n) n.textContent = `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`; if (b) b.style.width = clamp((t.end - Date.now()) / t.total / 10, 0, 100) + '%';
+    if (l <= 0 && !this.ended) { this.ended = Date.now(); clearInterval(this.id); renderDock(); if (Date.now() - t.end < 90000) this.alert(); setTimeout(() => { if (this.ended && this.ended <= Date.now() - 5500) this.stop(); }, 6000); }
+  },
+  alert() {
+    const S = DB.settings(); if (S.vibrate && navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 400]);
+    const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    if (S.sound && this.ctx) try { [0, .22, .44].forEach((o, i) => { const a = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime + o; a.frequency.value = i === 2 ? 1320 : 880; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.28, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .19); a.connect(g).connect(this.ctx.destination); a.start(t); a.stop(t + .2); }); } catch (e) { /* 音が出せない端末では画面の点滅だけで知らせる */ }
+  }
+};
+/* トレーニング中は画面を消さない（対応端末のみ） */
+const Wake = { lock: null, async sync() { const want = DB.settings().wake && DB.draft() && !DB.draft().editing && V.view === 'workout' && document.visibilityState === 'visible'; try { if (want && !this.lock && navigator.wakeLock) { this.lock = await navigator.wakeLock.request('screen'); this.lock.addEventListener('release', () => { this.lock = null; }); } else if (!want && this.lock) { await this.lock.release(); this.lock = null; } } catch (e) { this.lock = null; } } };
+
+/* ---------- 8. 各画面 ---------- */
+const badge = s => `<span class="badge ${STATE[s][1]}">${ic(STATE[s][2])}${STATE[s][0]}</span>`;
+const empty = (t, btn = '') => `<div class="inset small mute text-center grid gap-3 justify-items-center"><span>${t}</span>${btn}</div>`;
+const planTitle = p => p.type === 'personal' ? `パーソナル（${esc(DB.settings().personalGym)}）` : p.type === 'self' ? `自主トレ（${esc(DB.settings().selfGym)}）` : TYPES[p.type].label;
+const cardioLine = c => `${CARDIO[c.kind]} ${fmt(c.min)}分${c.kind === 'incline' || c.kind === 'flat' ? `・傾斜${fmt(c.incline)}%・${fmt(c.speed)}km/h` : ''}・約${fmt(c.kcal)}kcal`;
+const groupSets = (ex, sets) => { const g = []; for (const s of sets) { const t = setText(ex, s) + (ex?.unit === 'sec' || (ex?.bw && !s.w) ? '' : '回'), l = g.at(-1); if (l && l.t === t) l.n++; else g.push({ t, n: 1 }); } return g.map(x => x.n > 1 ? `${x.t} × ${x.n}セット` : x.t).join('、'); };
+
+const Views = {
+  home() {
+    const S = DB.settings(), B = Analytics.body(), rec = Analytics.recovery(), W = Analytics.weekStats(D.week(D.today())), W1 = Analytics.weekStats(D.add(D.week(D.today()), -7)), prs = Analytics.prs().slice(0, 4), d = DB.draft();
+    const pg = Calc.progress(S.startFat, B.fat, S.targetFat), C = 2 * Math.PI * 52, dw = r1(B.weight - S.startWeight);
+    const np = Analytics.nextPlan(), plan = np || { date: D.today(), type: 'self', minutes: 60, condition: 3, focus: [] }, ai = plan.proposal || AIService.mock(AIService.buildContext(plan));
+    const goal = (l, v, t, u, col) => `<div><div class="flex justify-between items-baseline small"><span class="mute">${l}</span><span><span class="num text-2xl">${fmt(v)}</span><span class="mute"> / ${fmt(t)}${u}</span></span></div><div class="bar mt-1.5"><span style="width:${t ? clamp(v / t * 100, 0, 100) : 0}%;background:${col}"></span></div></div>`;
+    return `<div class="grid gap-3 lg:grid-cols-2 items-start">
+    ${DB.hasSample() ? `<div class="inset flex items-center justify-between gap-3 lg:col-span-2 small"><span><b>サンプルの記録を表示中</b><span class="mute">。使い始めるときに消せます。</span></span><button class="btn btn-line" data-act="sampleClear">サンプルを消す</button></div>` : ''}
+    <div class="grid gap-3">
+      <section class="card ringcard"><div class="flex items-center gap-4">
+        <div class="relative flex-none" style="width:148px;height:148px"><svg viewBox="0 0 120 120" width="148" height="148" role="img" aria-label="体脂肪率の目標達成度 ${Math.round(pg * 100)}%"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="#C6F135" stroke-width="10" stroke-linecap="round" stroke-dasharray="${pg > 0 ? C * pg : 0} ${C}" transform="rotate(-90 60 60)" ${pg > 0 ? '' : 'opacity="0"'}/></svg>
+          <div class="absolute inset-0 grid place-content-center text-center"><div><span class="num" style="font-size:44px;font-weight:700">${B.fat != null ? B.fat.toFixed(1) : '--'}</span><span class="mute font-bold">%</span></div><div class="tiny mute">体脂肪率</div></div></div>
+        <div class="grid gap-2 min-w-0"><div><div class="tiny mute">目標 ${fmt(S.targetFat)}% まで</div><div class="num" style="font-size:32px">${B.fat != null ? (B.fat > S.targetFat ? `あと ${r1(B.fat - S.targetFat).toFixed(1)}` : '達成') : '未記録'}${B.fat != null && B.fat > S.targetFat ? '<span class="text-base mute"> pt</span>' : ''}</div></div>
+          <div><div class="tiny mute">体重 ${fmt(B.weight)}kg・開始から</div><div class="num" style="font-size:32px;color:${dw <= 0 ? 'var(--lime)' : 'var(--coral)'}">${signed(dw)}<span class="text-base mute"> kg</span></div></div>
+          <div class="tiny mute">達成度 <span class="num text-base" style="color:var(--text)">${Math.round(pg * 100)}%</span></div></div></div></section>
+      ${d ? `<section class="card" style="border-color:var(--lime)"><div class="flex items-center justify-between gap-3"><div><h2>${d.editing ? '記録を修正中' : 'トレーニング中'}</h2><div class="small mute">${esc(d.gym)}・${d.entries.length}種目</div></div><button class="btn btn-lime" data-act="go" data-v="workout">${ic('play')}続きへ</button></div></section>` : ''}
+      <section class="card hero"><div class="flex items-center justify-between gap-2"><span class="small mute">${np ? '次回のトレーニング' : '予定はまだありません'}</span><span class="badge b-info">${ic('sparkles')}AI提案</span></div>
+        <div class="flex items-baseline gap-2 mt-2 flex-wrap"><span class="num" style="font-size:34px">${np ? D.mdw(plan.date) : '今日やるなら'}</span>${np ? `<span class="font-bold" style="color:var(--cyan)">${D.rel(plan.date)}</span>` : ''}</div>
+        ${np ? `<div class="small mt-1">${planTitle(plan)}・${plan.time ? esc(plan.time) + 'から' : ''}${plan.minutes}分</div>` : ''}
+        <div class="inset mt-3">${ai.targets.length ? `<div class="flex gap-2 flex-wrap mb-2">${ai.targets.map(p => `<span class="badge b-info" style="font-size:15px;padding:3px 11px">${PARTS[p].n}</span>`).join('')}</div>` : ''}<p class="font-bold">${esc(ai.headline)}</p><p class="small mute mt-1">${esc(ai.reasons[0] || '')}</p></div>
+        <button class="btn btn-cyan w-full mt-3" data-act="openDay" data-date="${plan.date}">${np ? 'メニューを確認する' : '今日の予定を立てる'}</button></section>
+      <section class="card"><h2>部位の回復</h2><div class="partgrid mt-3">${PK.map(p => { const r = rec[p]; return `<div class="inset"><div class="flex items-center justify-between gap-1"><b>${PARTS[p].n}</b>${badge(r.state)}</div><div class="bar mt-2.5"><span style="width:${Math.max(4, r.pct * 100)}%;background:${STATE[r.state][3]}"></span></div><div class="tiny mute mt-1.5">${r.days === null ? '記録なし' : r.days === 0 ? '今日実施' : `${r.days}日前に実施`}</div></div>`; }).join('')}</div></section>
+    </div>
+    <div class="grid gap-3">
+      <section class="card"><h2>今週の達成状況</h2><div class="grid gap-4 mt-3">${goal('筋トレ', W.count, S.weekStrength, '回', '#C6F135')}${goal('有酸素', W.cardio, S.weekCardio, '分', '#22D3EE')}</div></section>
+      <section class="card"><div class="flex items-end justify-between gap-2"><div><h2>総挙上ボリューム</h2><div class="mt-1"><span class="num" style="font-size:42px;font-weight:700">${fmt(W.volume)}</span><span class="mute font-bold"> kg</span></div></div><div class="small mute text-right">今週<br>先週 ${fmt(W1.volume)}kg</div></div><div class="chart mt-3" style="height:150px"><canvas id="c-vol" role="img" aria-label="直近8週の総挙上ボリューム"></canvas></div></section>
+      <section class="card"><h2>最近の自己ベスト</h2><div class="rows mt-1">${prs.length ? prs.map(p => `<button class="w-full text-left flex items-center gap-3 py-3 bg-transparent border-x-0 border-b-0 cursor-pointer" data-act="exHist" data-id="${esc(p.exId)}"><span class="icon" style="color:var(--lime);background:rgba(198,241,53,.1)">${ic('trophy')}</span><span class="flex-1 min-w-0"><b class="block wrap-any">${esc(p.name)}</b><span class="tiny mute">${D.mdw(p.date)}・${p.kinds.map(k => `<span class="whitespace-nowrap">${k}</span>`).join('、')}</span></span><span class="text-right whitespace-nowrap"><span class="num block" style="font-size:25px;color:var(--lime)">${esc(setText(exOf(p.exId), p.set))}</span>${p.e1 ? `<span class="tiny mute">推定1RM ${r1(p.e1).toFixed(1)}kg</span>` : ''}</span></button>`).join('') : '<p class="small mute py-3">同じ種目を2回以上記録すると、更新した日がここに並びます。</p>'}</div></section>
+      <section class="card"><div class="flex justify-between items-baseline"><h2>体重の推移</h2><span class="small mute">${B.w.length ? D.md(B.w[0].date) + ' から' : ''}</span></div>${B.w.length ? '<div class="chart mt-3"><canvas id="c-w" role="img" aria-label="体重の推移"></canvas></div>' : `<div class="mt-3">${empty('体重を記録するとグラフになります。', '<button class="btn" data-act="go" data-v="body">記録する</button>')}</div>`}</section>
+    </div></div>`;
+  },
+
+  plan() {
+    const [y, m] = V.month.split('-').map(Number), first = new Date(y, m - 1, 1, 12), n = new Date(y, m, 0).getDate(), pad = (first.getDay() + 6) % 7, plans = DB.all('plans'), ss = DB.all('sessions'), cs = DB.all('cardio'), today = D.today();
+    let cells = ''; for (let i = 0; i < pad; i++) cells += '<span class="day out"></span>';
+    for (let i = 1; i <= n; i++) {
+      const dt = `${V.month}-${String(i).padStart(2, '0')}`, p = plans.find(x => x.date === dt), done = [...new Set(ss.filter(s => s.date === dt).map(s => s.type))]; if (!done.length && cs.some(c => c.date === dt)) done.push('cardio');
+      const marks = done.map(t => [t, 1]); if (p && !done.includes(p.type) && !(done.length && p.date < today)) marks.push([p.type, 0]);
+      cells += `<button class="day ${dt === today ? 'today' : ''} ${dt === V.day ? 'sel' : ''}" data-act="pickDay" data-date="${dt}" aria-label="${D.mdw(dt)} ${marks.map(k => TYPES[k[0]].label + (k[1] ? '実施' : '予定')).join(' ')}"><span class="num">${i}</span>${marks.slice(0, 2).map(k => `<span class="mark m-${k[0]} ${k[1] ? 'done' : ''}">${k[0] === 'personal' ? 'BEY' : k[0] === 'cardio' ? '有酸' : TYPES[k[0]].short}</span>`).join('')}</button>`;
+    }
+    const f = V.form || (V.form = planForm(V.day)), saved = plans.find(p => p.date === V.day), done = ss.filter(s => s.date === V.day), dc = cs.filter(c => c.date === V.day), pr = f.proposal;
+    return `<div class="grid gap-3 lg:grid-cols-2 items-start"><section class="card"><div class="flex items-center justify-between"><button class="icon" data-act="month" data-n="-1" aria-label="前の月">${ic('chevron-left')}</button><span class="num text-2xl">${y}年${m}月</span><button class="icon" data-act="month" data-n="1" aria-label="次の月">${ic('chevron-right')}</button></div>
+      <div class="cal mt-1">${'月火水木金土日'.split('').map(x => `<span class="dow">${x}</span>`).join('')}${cells}</div>
+      <div class="tiny mute mt-3 flex flex-wrap gap-x-3 gap-y-1"><span>塗り＝実施ずみ</span><span>枠だけ＝予定</span><span>BEY＝${esc(DB.settings().personalGym)}</span></div></section>
+      <div class="grid gap-3"><section class="card grid gap-4"><div class="flex items-center justify-between"><div><span class="num" style="font-size:30px">${D.mdw(V.day)}</span> <span class="small mute">${D.rel(V.day)}</span></div>${saved ? `<button class="icon" data-act="planDel" aria-label="この日の予定を消す">${ic('trash-2')}</button>` : ''}</div>
+        ${done.length || dc.length ? `<div class="grid gap-2">${done.map(sessRow).join('')}${dc.map(c => `<div class="inset small">${esc(cardioLine(c))}</div>`).join('')}</div>` : ''}
+        <div class="grid grid-cols-2 gap-2">${Object.keys(TYPES).map(t => `<button class="chip ${f.type === t ? 'on' : ''}" style="padding:0 6px" aria-pressed="${f.type === t}" data-act="pf" data-k="type" data-val="${t}">${t === 'personal' ? 'パーソナル' : TYPES[t].label}</button>`).join('')}</div>
+        ${f.type === 'off' ? '' : `<div><div class="small mute mb-1.5">確保できる時間</div><div class="flex flex-wrap gap-2">${[30, 45, 60, 90, 120].map(v => `<button class="chip ${f.minutes === v ? 'on' : ''}" aria-pressed="${f.minutes === v}" data-act="pf" data-k="minutes" data-val="${v}">${v}分</button>`).join('')}</div></div>
+        <div><div class="small mute mb-1.5">体調・疲労度　<b style="color:var(--text)">${f.condition} ${COND[f.condition]}</b></div><div class="seg">${[1, 2, 3, 4, 5].map(v => `<button class="num ${f.condition === v ? 'on' : ''}" style="font-size:21px" aria-pressed="${f.condition === v}" aria-label="${v} ${COND[v]}" data-act="pf" data-k="condition" data-val="${v}">${v}</button>`).join('')}</div><div class="flex justify-between tiny mute mt-1"><span>つらい</span><span>絶好調</span></div></div>
+        ${f.type === 'cardio' ? '' : `<div><div class="small mute mb-1.5">重点的にやりたい部位（任意）</div><div class="flex flex-wrap gap-2">${PK.map(p => `<button class="chip ${f.focus.includes(p) ? 'on' : ''}" aria-pressed="${f.focus.includes(p)}" data-act="pfocus" data-p="${p}">${PARTS[p].n}</button>`).join('')}</div></div>`}
+        <label class="f">開始時刻（任意）<input class="in" type="time" data-chg="pf" data-k="time" value="${esc(f.time)}"></label>`}
+        <label class="f">メモ（任意）<input class="in" type="text" data-chg="pf" data-k="memo" value="${esc(f.memo)}" maxlength="200"></label>
+        <div class="grid gap-2">${f.type === 'off' ? '' : `<button class="btn btn-cyan btn-big" data-act="propose" ${V.busy ? 'disabled' : ''}>${ic('sparkles')}${V.busy ? '考えています' : 'AIにメニューを決めてもらう'}</button>`}<button class="btn" data-act="planSave">${saved ? '予定を更新する' : '予定を保存する'}</button></div></section>
+        ${pr ? this.proposal(pr) : ''}</div></div>`;
+  },
+  proposal(p) {
+    return `<section class="card hero grid gap-4" id="proposal"><div><div class="flex items-center justify-between gap-2"><div class="flex gap-2 flex-wrap">${p.targets.map(t => `<span class="badge b-info" style="font-size:15px;padding:3px 11px">${PARTS[t].n}</span>`).join('')}</div><span class="tiny mute">${p.source === 'proxy' ? '外部AI' : '内蔵AI'}</span></div><p class="font-bold text-lg mt-2">${esc(p.headline)}</p>${p.notice ? `<p class="small mt-1" style="color:var(--coral)">${esc(p.notice)}</p>` : ''}</div>
+      <div class="inset"><b class="small">この内容にした理由</b><ul class="small mute grid gap-1.5 mt-1.5" style="list-style:none;padding:0;margin-bottom:0">${p.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>
+      <div class="rows">${p.items.map(i => `<div class="py-3"><div class="flex justify-between items-baseline gap-3"><b class="wrap-any">${esc(i.name)}</b><span class="num whitespace-nowrap" style="font-size:24px">${esc(setText(exOf(i.exId), i))}${exOf(i.exId)?.unit === 'sec' || (exOf(i.exId)?.bw && !i.w) ? '' : '<span class="text-sm mute"> 回</span>'}</span></div><div class="tiny mute mt-1">${i.sets}セット・休憩${i.rest}秒</div><div class="tiny mute">${esc(i.why)}</div></div>`).join('')}
+      ${p.cardio ? `<div class="py-3"><div class="flex justify-between items-baseline gap-3"><b>${CARDIO[p.cardio.kind]}</b><span class="num" style="font-size:24px;color:var(--cyan)">${p.cardio.min}<span class="text-sm"> 分</span></span></div><div class="tiny mute mt-1">傾斜${fmt(p.cardio.incline)}%・時速${fmt(p.cardio.speed)}km・約${fmt(p.cardio.kcal)}kcal</div></div>` : ''}</div>
+      ${p.items.length || p.cardio ? `<button class="btn btn-lime btn-big" data-act="useProposal">${ic('play')}このメニューで始める</button>` : ''}</section>`;
+  },
+
+  workout() {
+    const d = DB.draft(), run = d && V.wtab === 'run', tabs = `<div class="seg ${run ? 'mt-3' : 'mb-3'}">${[['run', d ? '実行中' : '始める'], ['ex', '種目・履歴'], ['notes', '指導メモ']].map(([k, l]) => `<button class="${V.wtab === k ? 'on' : ''}" aria-pressed="${V.wtab === k}" data-act="wtab" data-k="${k}">${l}</button>`).join('')}</div>`;
+    return `<div class="lg:max-w-3xl lg:mx-auto">${run ? '' : tabs}${V.wtab === 'ex' ? this.exList() : V.wtab === 'notes' ? this.noteList() : d ? this.run(d) : this.start()}${run ? tabs : ''}</div>`;
+  },
+  start() {
+    const S = DB.settings(), p = DB.all('plans').find(x => x.date === D.today()), ss = Analytics.sessions().reverse();
+    return `<div class="grid gap-3">${p && p.proposal && !planDone(p) ? `<section class="card hero"><div class="small mute">今日の提案メニュー</div><p class="font-bold text-lg mt-1">${esc(p.proposal.headline)}</p><p class="small mute">${p.proposal.items.map(i => esc(i.name)).join('、')}</p><button class="btn btn-lime btn-big w-full mt-3" data-act="useProposal" data-date="${p.date}">${ic('play')}このメニューで始める</button></section>` : `<section class="card hero"><h2>今日は何をやる？</h2><p class="small mute mt-1">回復と時間に合わせて、種目と重さまで決めます。</p><button class="btn btn-cyan btn-big w-full mt-3" data-act="openDay" data-date="${D.today()}">${ic('sparkles')}AIに決めてもらう</button></section>`}
+      <section class="card grid gap-2"><h2>自分で種目を選んで記録</h2><button class="btn" data-act="startBlank" data-t="self">${ic('dumbbell')}${esc(S.selfGym)}</button><button class="btn" data-act="startBlank" data-t="personal">${ic('user-round-check')}${esc(S.personalGym)}（${esc(S.trainer)}）</button><p class="tiny mute">パーソナルの内容は、終わってから日付を変えて入力できます。</p></section>
+      <section class="card"><h2>これまでの記録</h2><div class="grid gap-2 mt-3">${ss.length ? ss.slice(0, V.more ? 999 : 8).map(sessRow).join('') : empty('まだ記録がありません。')}${ss.length > 8 && !V.more ? '<button class="btn btn-line" data-act="moreSess">すべて表示</button>' : ''}</div></section></div>`;
+  },
+  run(d) {
+    const e = d.entries[d.cur], tv = d.entries.reduce((a, x) => a + Calc.volume(x.sets), 0);
+    return `<div class="grid gap-3"><section class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-bold truncate">${esc(d.gym)}</div><div class="small mute"><label class="relative inline-block" style="color:var(--cyan)">${D.mdw(d.date)}<input type="date" class="absolute inset-0 w-full h-full opacity-0" style="font-size:16px" value="${d.date}" max="${D.today()}" data-chg="draftDate" aria-label="記録する日付"></label>　<span id="vol" class="num text-lg" style="color:var(--text)">${fmt(tv)}</span> kg</div></div><div class="flex gap-1"><button class="icon" data-act="discard" aria-label="記録をやめる">${ic('trash-2')}</button><button class="btn btn-lime" data-act="finish">${d.editing ? '修正を保存' : '終了する'}</button></div></section>
+      <div class="strip">${d.entries.map((x, i) => { const n = x.sets.filter(s => s.done).length; return `<button class="exchip ${i === d.cur ? 'on' : ''} ${n && n === x.sets.length ? 'fin' : ''}" data-act="curEx" data-i="${i}"><b>${esc(exName(x))}</b><span class="tiny mute">${n} / ${x.sets.length} セット</span></button>`; }).join('')}<button class="exchip flex items-center gap-2" data-act="addEx">${ic('plus')}<b>種目を追加</b></button></div>
+      ${e ? this.entry(d, e) : empty('種目を追加して始めましょう。', `<button class="btn btn-lime" data-act="addEx">${ic('plus')}種目を追加</button>`)}
+      ${this.runCardio(d)}</div>`;
+  },
+  entry(d, e) {
+    const ex = exOf(e.exId), S = DB.settings(), notes = DB.all('notes').filter(n => n.exId === e.exId && !(n.kind === 'homework' && n.done)), last = Analytics.history(e.exId, { excludeId: d.id, until: d.date }).at(-1), s = e.sets[d.sel] || e.sets[0], unit = ex?.unit === 'sec' ? '秒' : '回', best = Analytics.best(e.exId, { excludeId: d.id, until: d.date });
+    return `${notes.length ? `<section class="pin"><div class="flex items-center gap-2 small font-bold" style="color:var(--lime)">${ic('pin').replace('<i', '<i style="width:15px;height:15px"')}${esc(S.trainer)}からの指導</div><div class="grid gap-1 mt-1">${notes.map(n => `<div class="flex items-start justify-between gap-1"><p class="small wrap-any" style="padding-top:3px"><b>${KINDS[n.kind]}</b>　${esc(n.text)}</p>${n.kind === 'homework' ? `<button class="icon" style="margin:-6px 0" data-act="hwDone" data-id="${esc(n.id)}" aria-label="宿題を完了にする">${ic('square-check')}</button>` : ''}</div>`).join('')}</div></section>` : ''}
+    <section class="card grid gap-2.5" id="exCard"><div class="flex items-start justify-between gap-1"><div class="min-w-0"><h2 style="font-size:20px" class="wrap-any">${esc(exName(e))}</h2><div class="small mute">${e.target ? `目標 <b class="num text-lg" style="color:var(--cyan)">${esc(setText(ex, e.target))}</b> × ${e.target.sets}セット` : ''}</div></div><div class="flex" style="margin:-6px -8px 0 0"><button class="icon" data-act="exHist" data-id="${esc(e.exId)}" aria-label="履歴を見る">${ic('chart-line')}</button><button class="icon" data-act="noteNew" data-ex="${esc(e.exId)}" aria-label="指導メモを追加">${ic('notebook-pen')}</button><button class="icon" data-act="rmEx" aria-label="この種目を外す">${ic('x')}</button></div></div>
+      <div class="inset flex items-center justify-between gap-2"><div class="min-w-0 small"><div class="tiny mute">${last ? `前回 ${D.md(last.date)}（${last.type === 'personal' ? esc(S.personalGym) : '自主トレ'}）` : '前回の記録なし'}</div><b class="wrap-any">${last ? esc(groupSets(ex, last.sets)) : '今日が最初の記録です'}</b></div>${last ? `<button class="btn" style="padding:0 12px;font-size:14px" data-act="copyLast">${ic('copy')}前回値</button>` : ''}</div>
+      <div class="flex items-center justify-between gap-2"><b class="small whitespace-nowrap">セット <span class="num text-xl">${d.sel + 1}</span></b><div class="flex items-center gap-1.5"><span class="tiny mute">刻み</span>${[1, 2.5, 5].map(v => `<button class="chip num ${S.step === v ? 'on' : ''}" style="font-size:17px;padding:0 12px" aria-pressed="${S.step === v}" aria-label="${v}キロ刻み" data-act="step" data-v="${v}">${v}</button>`).join('')}</div></div>
+      <div class="stepper"><button class="stp" data-hold="w" data-d="-1" aria-label="重量を減らす">−</button><div class="big"><input id="in-w" class="w" inputmode="decimal" data-chg="setVal" data-k="w" value="${kg(s.w)}" aria-label="重量"><span>kg</span></div><button class="stp" data-hold="w" data-d="1" aria-label="重量を増やす">＋</button></div>
+      <div class="stepper"><button class="stp" data-hold="r" data-d="-1" aria-label="回数を減らす">−</button><div class="big"><input id="in-r" inputmode="numeric" data-chg="setVal" data-k="r" value="${s.r}" aria-label="${unit}"><span>${unit}</span></div><button class="stp" data-hold="r" data-d="1" aria-label="回数を増やす">＋</button></div>
+      <div class="grid gap-1">${e.sets.map((x, i) => `<div class="setrow ${i === d.sel ? 'on' : ''} ${x.done ? 'done' : ''}" data-act="sel" data-i="${i}"><span class="num text-lg mute">${i + 1}</span><span class="num v" id="sv${i}">${esc(setText(ex, x))}</span><span>${x.pr ? '<span class="badge" style="background:var(--lime);color:#0B0E05">NEW PR</span>' : ''}</span><button class="icon" data-act="toggle" data-i="${i}" aria-pressed="${x.done}" aria-label="セット${i + 1}を${x.done ? '未完了に戻す' : '完了にする'}"><span class="ck">${ic('check')}</span></button></div>`).join('')}</div>
+      <div class="flex gap-2"><button class="btn btn-line flex-1" data-act="addSet">${ic('plus')}セット追加</button><button class="btn btn-line flex-1" data-act="rmSet" ${e.sets.length < 2 ? 'disabled' : ''}>${ic('minus')}セットを減らす</button></div>
+      ${best.e1 ? `<p class="small mute">自己ベスト <span class="num text-lg" style="color:var(--text)">${kg(best.w)}kg</span>・推定1RM <span class="num text-lg" style="color:var(--text)">${r1(best.e1).toFixed(1)}kg</span></p>` : ''}${e.why ? `<p class="small mute">目標の理由：${esc(e.why)}</p>` : ''}
+      <div><div class="small mute mb-1.5">セット後の休憩</div><div class="seg">${RESTS.map(v => `<button class="num ${e.rest === v ? 'on' : ''}" style="font-size:18px" aria-pressed="${e.rest === v}" data-act="rest" data-v="${v}">${v}秒</button>`).join('')}</div></div></section>`;
+  },
+  runCardio(d) {
+    const c = d.cardio; if (!c) return `<button class="btn btn-line w-full" data-act="cardioAdd">${ic('footprints')}有酸素を追加</button>`;
+    return `<section class="card grid gap-3" ${c.done ? 'style="border-color:rgba(34,211,238,.5)"' : ''}><div class="flex items-center justify-between"><h2>有酸素</h2><button class="icon" style="margin:-8px" data-act="cardioRm" aria-label="有酸素を外す">${ic('x')}</button></div>${cardioFields(c, 'dcar')}<button class="btn ${c.done ? 'btn-line' : 'btn-cyan'}" data-act="cardioDone">${ic(c.done ? 'rotate-ccw' : 'check')}${c.done ? '完了を取り消す' : '有酸素を完了にする'}</button></section>`;
+  },
+  exList() {
+    const xs = DB.all('exercises');
+    return `<div class="grid gap-3"><button class="btn" data-act="exEdit">${ic('plus')}新しい種目を作る</button>${PK.map(p => { const l = xs.filter(e => e.part === p); return l.length ? `<section class="card"><h2>${PARTS[p].n}</h2><div class="rows mt-1">${l.map(e => { const H = Analytics.history(e.id), n = H.length && Progression.next(e.id); return `<button class="w-full text-left flex items-center justify-between gap-3 py-3 bg-transparent border-x-0 border-b-0 cursor-pointer" data-act="exHist" data-id="${esc(e.id)}"><span class="min-w-0"><b class="block wrap-any">${esc(e.name)}</b><span class="tiny mute">${H.length ? `${H.length}回記録・最終 ${D.md(H.at(-1).date)}` : `${esc(e.equip || '')}・記録なし`}</span></span>${n ? `<span class="text-right whitespace-nowrap"><span class="tiny mute block">次回目標</span><span class="num text-xl" style="color:var(--cyan)">${esc(setText(e, n))}</span></span>` : ''}</button>`; }).join('')}</div></section>` : ''; }).join('')}</div>`;
+  },
+  noteList() {
+    const N = [...DB.all('notes')].sort((a, b) => b.date.localeCompare(a.date)), ids = [...new Set(N.map(n => n.exId))];
+    return `<div class="grid gap-3"><button class="btn btn-lime" data-act="noteNew">${ic('plus')}指導メモを追加</button>${ids.map(id => `<section class="card"><h2>${esc(exOf(id)?.name || '（削除した種目）')}</h2><div class="rows mt-1">${N.filter(n => n.exId === id).map(n => `<div class="py-2 flex items-start gap-1"><div class="flex-1 min-w-0"><div class="tiny mute"><b style="color:var(--lime)">${KINDS[n.kind]}</b>　${D.md(n.date)}　${esc(n.trainer || '')}${n.done ? '　完了' : ''}</div><p class="wrap-any" ${n.done ? 'style="color:var(--mute);text-decoration:line-through"' : ''}>${esc(n.text)}</p></div>${n.kind === 'homework' ? `<button class="icon ${n.done ? 'on' : ''}" data-act="hwDone" data-id="${esc(n.id)}" aria-label="宿題の完了を切り替える">${ic('square-check')}</button>` : ''}<button class="icon" data-act="noteEdit" data-id="${esc(n.id)}" aria-label="メモを直す">${ic('pencil')}</button></div>`).join('')}</div></section>`).join('') || empty('教わったことを種目ごとに残すと、その種目を開いたときに上に表示されます。')}</div>`;
+  },
+
+  body() {
+    const S = DB.settings(), B = Analytics.body(), hasF = B.fat != null, tw = hasF ? Calc.weightAtFat(B.weight, B.fat, S.targetFat) : null, e = V.bodyEdit || { date: D.today(), weight: B.weight, fat: B.fat, sleep: '', memo: '' }, L = [...B.list].reverse(), w = B.w;
+    const back = w.length > 1 ? w.filter(x => D.diff(x.date, w.at(-1).date) >= 14).at(-1) : null, pace = back ? (w.at(-1).weight - back.weight) / D.diff(back.date, w.at(-1).date) * 7 : null, fast = pace !== null && pace < -B.weight * .01;
+    const stat = (l, v, u, s) => `<div class="inset"><div class="tiny mute">${l}</div><div><span class="num" style="font-size:31px">${v}</span><span class="mute small font-bold"> ${u}</span></div><div class="tiny mute">${s}</div></div>`;
+    const ce = V.cardioEdit || { date: D.today(), kind: 'incline', min: S.cardioMin, incline: S.cardioIncline, speed: S.cardioSpeed, kcal: Calc.kcal('incline', S.cardioMin, S.cardioIncline, S.cardioSpeed, B.weight), memo: '' }; if (V.btab === 'cardio') V.cardioEdit = ce;
+    return `<div class="seg mb-3 lg:max-w-md">${[['body', '体重・体脂肪'], ['cardio', '有酸素']].map(([k, l]) => `<button class="${V.btab === k ? 'on' : ''}" aria-pressed="${V.btab === k}" data-act="btab" data-k="${k}">${l}</button>`).join('')}</div>
+    ${V.btab === 'body' ? `<div class="grid gap-3 lg:grid-cols-2 items-start"><div class="grid gap-3"><section class="card"><div class="grid grid-cols-2 gap-2">
+      ${stat('体重', B.weight.toFixed(1), 'kg', tw ? `目標の目安まで ${signed(r1(tw - B.weight))}kg` : '')}${stat('体脂肪率', hasF ? B.fat.toFixed(1) : '--', '%', hasF ? `目標まで ${signed(r1(S.targetFat - B.fat))}pt` : '未記録')}
+      ${stat('除脂肪量', hasF ? Calc.lean(B.weight, B.fat).toFixed(1) : '--', 'kg', `開始時 ${Calc.lean(S.startWeight, S.startFat).toFixed(1)}kg`)}${stat('直近のペース', pace === null ? '--' : signed(r1(pace)), 'kg/週', pace === null ? '2週間分の記録で表示' : fast ? '少し急です' : '無理のない範囲')}</div>
+      <p class="tiny mute mt-3">${tw ? `いまの除脂肪量を保ったまま体脂肪率${fmt(S.targetFat)}%になると、体重は約${tw.toFixed(1)}kgです。` : '体脂肪率を記録すると、目標体重の目安を計算します。'}${fast ? '週に体重の1%を超えて減ると筋肉も落ちやすくなります。食事量を担当トレーナーに相談してください。' : ''}</p></section>
+      <section class="card grid gap-3" id="bodyForm"><h2>${V.bodyEdit ? '記録を直す' : '今日の体を記録'}</h2><div class="grid grid-cols-2 gap-3"><label class="f">日付<input class="in" type="date" id="b-date" value="${e.date}" max="${D.today()}"></label><label class="f">睡眠（時間）<input class="in" id="b-sleep" inputmode="decimal" value="${esc(e.sleep ?? '')}"></label><label class="f">体重（kg）<input class="in" id="b-weight" inputmode="decimal" value="${esc(e.weight ?? '')}"></label><label class="f">体脂肪率（%）<input class="in" id="b-fat" inputmode="decimal" value="${esc(e.fat ?? '')}"></label></div><label class="f">メモ（コンディションなど）<input class="in" id="b-memo" value="${esc(e.memo || '')}" maxlength="300"></label><button class="btn btn-lime" data-act="bodySave">${ic('check')}保存する</button>${V.bodyEdit ? '<button class="btn btn-line" data-act="bodyCancel">やめる</button>' : ''}</section><section class="card grid gap-2"><h2>ヘルスケアから取り込む</h2><p class="small mute">iPhoneのショートカットでコピーした体重・体脂肪率を入れます。手入力した値は変えません。</p><button class="btn btn-cyan" data-act="healthPaste">${ic('heart-pulse')}ヘルスケアの値を取り込む</button><button class="btn btn-line" data-act="healthHelp">はじめての準備を見る</button></section></div>
+      <div class="grid gap-3">${B.w.length ? `<section class="card"><div class="flex justify-between"><h2>体重（kg）</h2>${tw ? `<span class="tiny mute">点線＝目標の目安 ${tw.toFixed(1)}kg</span>` : ''}</div><div class="chart mt-3"><canvas id="c-bw" role="img" aria-label="体重の推移"></canvas></div></section>` : ''}${B.f.length ? `<section class="card"><div class="flex justify-between"><h2>体脂肪率（%）</h2><span class="tiny mute">点線＝目標 ${fmt(S.targetFat)}%</span></div><div class="chart mt-3"><canvas id="c-bf" role="img" aria-label="体脂肪率の推移"></canvas></div></section>` : ''}
+      <section class="card"><h2>記録一覧</h2><div class="rows mt-1">${L.length ? L.map(b => `<div class="flex items-center gap-1 py-2"><div class="flex-1 min-w-0"><div><span class="small mute">${D.mdw(b.date)}</span>　<span class="num text-xl">${b.weight ?? '--'}</span><span class="tiny mute"> kg</span>　<span class="num text-xl">${b.fat ?? '--'}</span><span class="tiny mute"> %</span></div><div class="tiny mute wrap-any">${b.sleep ? `睡眠${esc(b.sleep)}時間　` : ''}${esc(b.memo || '')}</div></div><button class="icon" data-act="bodyEdit" data-id="${esc(b.id)}" aria-label="直す">${ic('pencil')}</button><button class="icon" data-act="del" data-c="body" data-id="${esc(b.id)}" aria-label="消す">${ic('trash-2')}</button></div>`).join('') : '<p class="small mute py-3">まだ記録がありません。</p>'}</div></section></div></div>`
+    : `<div class="grid gap-3 lg:grid-cols-2 items-start"><section class="card grid gap-3"><h2>${ce.id ? '有酸素の記録を直す' : '有酸素を記録'}</h2><label class="f">日付<input class="in" type="date" data-chg="ccar" data-k="date" value="${ce.date}" max="${D.today()}"></label>${cardioFields(ce, 'ccar')}<label class="f">メモ<input class="in" data-chg="ccar" data-k="memo" value="${esc(ce.memo || '')}" maxlength="300"></label><button class="btn btn-cyan" data-act="cardioSave">${ic('check')}保存する</button>${ce.id ? '<button class="btn btn-line" data-act="cardioCancel">やめる</button>' : ''}</section>
+      <section class="card"><h2>記録一覧</h2><div class="rows mt-1">${[...DB.all('cardio')].sort((a, b) => b.date.localeCompare(a.date)).map(c => `<div class="flex items-center gap-1 py-2"><div class="flex-1 min-w-0"><div class="flex items-baseline gap-2"><span class="small mute">${D.mdw(c.date)}</span><span><span class="num text-xl" style="color:var(--cyan)">${fmt(c.min)}</span><span class="tiny mute"> 分</span></span><span><span class="num text-xl">${fmt(c.kcal)}</span><span class="tiny mute"> kcal</span></span></div><div class="tiny mute wrap-any">${CARDIO[c.kind]}${c.kind === 'incline' || c.kind === 'flat' ? `・傾斜${fmt(c.incline)}%・${fmt(c.speed)}km/h` : ''}　${esc(c.memo || '')}</div></div><button class="icon" data-act="cardioEdit" data-id="${esc(c.id)}" aria-label="直す">${ic('pencil')}</button><button class="icon" data-act="del" data-c="cardio" data-id="${esc(c.id)}" aria-label="消す">${ic('trash-2')}</button></div>`).join('') || '<p class="small mute py-3">まだ記録がありません。</p>'}</div></section></div>`}`;
+  },
+
+  share() {
+    const L = shareList(); if (!L.some(x => x.id === V.shareId)) { V.shareId = L[0]?.id || null; V.shareText = null; }
+    if (V.shareText === null && V.shareId) V.shareText = shareText(V.shareId, V.shareBody);
+    return `<div class="grid gap-3 lg:grid-cols-2 items-start"><section class="card grid gap-3"><h2>トレーニング報告</h2>${L.length ? `<label class="f">報告する日<select class="in" data-chg="shareSel">${L.slice(0, 30).map(x => `<option value="${esc(x.id)}" ${x.id === V.shareId ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>${UI.sw(V.shareBody, 'shareBody', '体重・体脂肪率も入れる')}<label class="f">送る文章（直せます）<textarea class="in" id="shareText" data-chg="shareText" rows="14">${esc(V.shareText)}</textarea></label><button class="btn btn-lime btn-big" data-act="shareCopy">${ic('copy')}コピーする</button>${navigator.share ? `<button class="btn" data-act="shareSend">${ic('share')}アプリを選んで送る</button>` : ''}` : empty('記録ができると、グループに送る文章をここで作れます。', '<button class="btn" data-act="go" data-v="workout">記録を始める</button>')}</section>
+      <div class="grid gap-3"><section class="card grid gap-2"><h2>バックアップ</h2><p class="small mute">記録はこの端末のブラウザにだけ保存されます。月に1回を目安に書き出してください。</p><button class="btn" data-act="exportJson">${ic('download')}バックアップを書き出す</button><label class="btn" tabindex="0">${ic('upload')}バックアップを読み込む<input type="file" accept=".json,application/json" class="hidden" data-chg="importJson"></label><button class="btn btn-line" data-act="undoImport">${ic('undo-2')}読み込み・消去の直前に戻す</button></section>
+      <section class="card grid gap-2"><h2>Excel用のCSV</h2><div class="grid grid-cols-3 gap-2"><button class="btn" style="padding:0 4px" data-act="csv" data-k="sets">筋トレ</button><button class="btn" style="padding:0 4px" data-act="csv" data-k="cardio">有酸素</button><button class="btn" style="padding:0 4px" data-act="csv" data-k="body">体組成</button></div></section>
+      <button class="btn btn-line" data-act="go" data-v="settings">${ic('settings')}設定を開く</button></div></div>`;
+  },
+
+  settings() {
+    const S = DB.settings(), f = (k, l, t = 'num') => `<label class="f">${l}<input class="in" data-chg="set" data-k="${k}" data-t="${t}" ${t === 'num' ? 'inputmode="decimal"' : ''} value="${esc(S[k] ?? '')}"></label>`;
+    return `<div class="grid gap-3 lg:grid-cols-2 items-start"><div class="grid gap-3"><section class="card grid gap-3"><h2>目標と体</h2><label class="f">目的<textarea class="in" data-chg="set" data-k="goal" data-t="text">${esc(S.goal)}</textarea></label><div class="grid grid-cols-2 gap-3">${f('height', '身長（cm）')}${f('targetFat', '目標体脂肪率（%）')}${f('startWeight', '開始時の体重（kg）')}${f('startFat', '開始時の体脂肪率（%）')}${f('currentWeight', '現在の体重（kg）')}${f('currentFat', '現在の体脂肪率（%）')}</div><p class="tiny mute">現在の値は、BODY に記録がないときだけ使います。</p></section>
+      <section class="card grid gap-3"><h2>ジムとトレーナー</h2>${f('personalGym', 'パーソナルジム', 'text')}${f('trainer', '担当トレーナー', 'text')}${f('selfGym', '自主トレのジム', 'text')}</section>
+      <section class="card grid gap-3"><h2>週の目標と有酸素の基準</h2><div class="grid grid-cols-2 gap-3">${f('weekStrength', '筋トレ（回／週）')}${f('weekCardio', '有酸素（分／週）')}${f('cardioMin', '1回の時間（分）')}${f('cardioIncline', '傾斜（%）')}${f('cardioSpeed', '速度（km/h）')}</div></section>
+      <section class="card"><h2>休憩タイマー</h2>${UI.sw(S.sound, 'swSet:sound', '音で知らせる')}${UI.sw(S.vibrate, 'swSet:vibrate', '振動で知らせる', 'iPhoneのブラウザは振動に対応していません。音と画面の点滅で知らせます')}${UI.sw(S.wake, 'swSet:wake', 'トレーニング中は画面を消さない')}</section></div>
+      <div class="grid gap-3"><section class="card grid gap-3"><h2>AIの判定</h2><div class="seg"><button class="${S.aiMode === 'mock' ? 'on' : ''}" aria-pressed="${S.aiMode === 'mock'}" data-act="aiMode" data-k="mock">内蔵AI</button><button class="${S.aiMode === 'proxy' ? 'on' : ''}" aria-pressed="${S.aiMode === 'proxy'}" data-act="aiMode" data-k="proxy">外部AI</button></div>
+      <p class="small mute">${S.aiMode === 'mock' ? '端末の中だけで計算します。通信もAPIキーも不要です。' : '下のURLへ、身長・体重・体脂肪率と直近10日の記録を送って提案を受け取ります。つながらないときは内蔵AIに切り替わります。'}</p><label class="f">AIプロキシURL（GAS / Cloudflare Workers など）<input class="in" type="url" data-chg="set" data-k="proxyUrl" data-t="text" placeholder="https://" value="${esc(S.proxyUrl)}"></label><button class="btn" data-act="testProxy" ${V.busy ? 'disabled' : ''}>${V.busy ? '確認しています' : '接続を確認する'}</button><p class="tiny mute">APIキーはここに入れず、プロキシ側に保存してください。</p></section>
+      <section class="card grid gap-2"><h2>データ</h2><button class="btn" data-act="sampleClear">サンプルの記録だけ消す</button><button class="btn" data-act="sampleLoad">サンプルデータを入れ直す</button><button class="btn btn-coral" data-act="wipe">${ic('trash-2')}記録をすべて消す</button><p class="tiny mute">消す前の状態は1回分だけ残り、SHARE の「直前に戻す」で戻せます。</p></section>
+      <section class="card grid gap-2"><h2>アプリ情報</h2><p class="small">REFORGE　バージョン ${APP.version}<br><span class="mute">最終更新 ${APP.updated}。初期値とサンプルを一般的な例に変え、ホーム画面用のアイコンを付けました</span></p><button class="btn btn-line" data-act="selfTest">計算を自己点検する</button><div id="testOut" class="small"></div></section></div></div>`;
+  }
+};
+const sessRow = s => `<button class="inset w-full text-left flex items-center justify-between gap-3 border-0 cursor-pointer" data-act="sess" data-id="${esc(s.id)}"><span class="min-w-0"><b class="block small"><span class="m-${s.type}">${s.type === 'personal' ? esc(s.gym || 'パーソナル') : '自主トレ'}</span>　${D.mdw(s.date)}</b><span class="tiny mute block truncate">${s.entries.map(e => esc(exName(e))).join('、')}</span></span><span class="whitespace-nowrap"><span class="num text-xl">${fmt(Analytics.sessionVolume(s))}</span><span class="tiny mute"> kg</span></span></button>`;
+const cardioFields = (c, h) => { const wk = c.kind === 'incline' || c.kind === 'flat'; return `<label class="f">種類<select class="in" data-chg="${h}" data-k="kind">${Object.entries(CARDIO).map(([k, l]) => `<option value="${k}" ${c.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><div class="grid grid-cols-2 gap-3"><label class="f">時間（分）<input class="in" inputmode="decimal" data-chg="${h}" data-k="min" value="${esc(c.min)}"></label>${wk ? `<label class="f">傾斜（%）<input class="in" inputmode="decimal" data-chg="${h}" data-k="incline" value="${esc(c.incline)}"></label><label class="f">速度（km/h）<input class="in" inputmode="decimal" data-chg="${h}" data-k="speed" value="${esc(c.speed)}"></label>` : ''}<label class="f">消費kcal（目安）<input class="in" inputmode="numeric" data-chg="${h}" data-k="kcal" value="${esc(c.kcal)}"></label></div>`; };
+const planForm = date => { const p = DB.all('plans').find(x => x.date === date); return p ? { time: '', memo: '', ...clone(p) } : { date, type: 'self', minutes: 60, condition: 3, focus: [], time: '', memo: '', proposal: null }; };
+
+/* 報告文 */
+function shareList() {
+  const L = Analytics.sessions().map(s => ({ id: 's:' + s.id, date: s.date, label: `${D.mdw(s.date)} ${s.type === 'personal' ? s.gym : '自主トレ'}` }));
+  for (const c of DB.all('cardio')) if (!DB.all('sessions').some(s => s.date === c.date) && !L.some(l => l.id === 'c:' + c.date)) L.push({ id: 'c:' + c.date, date: c.date, label: `${D.mdw(c.date)} 有酸素` });
+  return L.sort((a, b) => b.date.localeCompare(a.date));
+}
+function shareText(id, withBody) {
+  const s = id.startsWith('s:') ? DB.get('sessions', id.slice(2)) : null, date = s ? s.date : id.slice(2), o = [];
+  const cs = DB.all('cardio').filter(c => c.date === date && (!s || !c.sessionId || c.sessionId === s.id));
+  o.push(`【トレーニング報告】${D.mdw(date)}`, s ? `${s.gym}（${s.type === 'personal' ? 'パーソナル' : '自主トレ'}）${s.duration ? ` ${s.duration}分` : ''}` : '有酸素の日', '');
+  if (s) {
+    const P = Analytics.prs().filter(p => p.sessionId === s.id);
+    for (const e of s.entries) { const ex = exOf(e.exId), sets = e.sets.filter(x => x.done); if (!sets.length) continue; const e1 = Math.max(...sets.map(x => Calc.e1rm(x.w, x.r))); o.push(`■ ${exName(e)}`, `　${groupSets(ex, sets)}`); if (e1) o.push(`　推定1RM ${r1(e1).toFixed(1)}kg`); }
+    o.push('', `総ボリューム：${fmt(Analytics.sessionVolume(s))}kg`);
+    if (P.length) o.push('', '【NEW PR】', ...P.map(p => `・${p.name} ${setText(exOf(p.exId), p.set)}（${p.kinds.join('・')}更新）`));
+  }
+  if (cs.length) o.push('', '【有酸素】', ...cs.map(c => `・${cardioLine(c)}`));
+  if (withBody) { const b = DB.all('body').filter(x => x.date <= date).sort((a, b) => a.date.localeCompare(b.date)).at(-1); if (b) o.push('', `【体】${b.weight != null ? `${b.weight}kg` : ''}${b.fat != null ? `・体脂肪率${b.fat}%` : ''}`); }
+  if (s) { const nx = [...new Set(s.entries.map(e => e.exId))].map(x => [exOf(x), Progression.next(x)]).filter(x => x[0] && x[1]); if (nx.length) o.push('', '【次回目標】', ...nx.map(([e, n]) => `・${e.name} ${setText(e, n)}${e.unit === 'sec' || (e.bw && !n.w) ? '' : '回'}`)); }
+  return o.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+function csvText(k) {
+  const q = v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }, R = [];
+  if (k === 'sets') { R.push(['日付', '区分', 'ジム', '種目', '部位', 'セット', '重量kg', '回数', '単位', '推定1RM', 'ボリュームkg', '目標重量kg', '目標回数', 'メモ']); for (const s of Analytics.sessions()) for (const e of s.entries) { const ex = exOf(e.exId); e.sets.filter(x => x.done).forEach((x, i) => R.push([s.date, TYPES[s.type].label, s.gym, exName(e), PARTS[ex?.part]?.n || '', i + 1, x.w, x.r, ex?.unit === 'sec' ? '秒' : '回', r1(Calc.e1rm(x.w, x.r)), r2(x.w * x.r), e.target?.w ?? '', e.target?.r ?? '', i ? '' : s.memo || ''])); } }
+  if (k === 'cardio') { R.push(['日付', '種類', '時間(分)', '傾斜(%)', '速度(km/h)', '消費kcal目安', 'メモ']); for (const c of [...DB.all('cardio')].sort((a, b) => a.date.localeCompare(b.date))) R.push([c.date, CARDIO[c.kind], c.min, c.incline, c.speed, c.kcal, c.memo || '']); }
+  if (k === 'body') { R.push(['日付', '体重kg', '体脂肪率%', '除脂肪量kg', '睡眠時間', 'メモ']); for (const b of Analytics.body().list) R.push([b.date, b.weight ?? '', b.fat ?? '', b.weight != null && b.fat != null ? r1(Calc.lean(b.weight, b.fat)) : '', b.sleep ?? '', b.memo || '']); }
+  return '\uFEFF' + R.map(r => r.map(q).join(',')).join('\r\n');
+}
+
+function renderNav() {
+  const live = !!DB.draft();
+  $('#nav').innerHTML = [['home', 'HOME', 'house'], ['plan', 'PLAN', 'calendar-days'], ['workout', 'WORKOUT', 'dumbbell'], ['body', 'BODY', 'activity'], ['share', 'SHARE', 'share-2'], ['settings', '設定', 'settings']].map(([k, l, i]) => `<button class="tab ${V.view === k ? 'on' : ''} ${k === 'settings' ? 'side-only' : ''}" ${V.view === k ? 'aria-current="page"' : ''} data-act="go" data-v="${k}">${ic(i)}<span>${l}</span>${k === 'workout' && live ? '<span class="live" title="トレーニング中"></span>' : ''}</button>`).join('');
+}
+function renderDock() {
+  const d = DB.draft(), el = $('#dock'), t = d?.timer, l = Timer.left(), run = V.view === 'workout' && V.wtab === 'run' && d?.entries.length; let h = '';
+  if (t) h += `<div class="timer ${l <= 0 ? 'end' : ''}"><div class="flex items-center justify-between gap-1"><div class="flex items-baseline gap-2"><span id="tleft" class="num" style="font-size:38px;font-weight:700;color:${l <= 0 ? 'var(--lime)' : 'var(--cyan)'}">${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}</span><span class="small mute">${l <= 0 ? '次のセットへ' : '休憩'}</span></div><div class="flex"><button class="btn btn-line" style="padding:0 12px" data-act="tAdd">＋30秒</button><button class="icon" data-act="tStop" aria-label="休憩を終える">${ic('x')}</button></div></div><div class="bar mt-1.5"><span id="tbar" style="background:var(--cyan);transition:width .25s linear;width:${t.total ? clamp(l / t.total * 100, 0, 100) : 0}%"></span></div></div>`;
+  if (run) { const e = d.entries[d.cur], s = e.sets[d.sel], all = d.entries.every(x => x.sets.every(y => y.done)), ed = e.sets.every(x => x.done), nx = d.entries.findIndex(x => x.sets.some(y => !y.done)); h += all ? `<button class="btn btn-lime btn-big" data-act="finish">${ic('flag')}${d.editing ? '修正を保存' : 'トレーニングを終了する'}</button>` : ed ? `<button class="btn btn-lime btn-big" data-act="curEx" data-i="${nx}">${ic('arrow-right')}次は ${esc(exName(d.entries[nx]))}</button>` : s.done ? `<button class="btn btn-lime btn-big" data-act="sel" data-i="${e.sets.findIndex(x => !x.done)}">${ic('arrow-right')}次のセットへ</button>` : `<button class="btn btn-lime btn-big" data-act="complete">${ic('check')}セット ${d.sel + 1} を完了</button>`; }
+  el.innerHTML = h; $('#app').classList.toggle('has-dock', !!h); icons();
+}
+function render(top) {
+  const y = scrollY; Charts.kill('page'); renderNav(); $('#app').innerHTML = `<div class="page">${Views[V.view]()}</div>`; renderDock(); icons();
+  if (V.view === 'home') { const wk = Array.from({ length: 8 }, (_, i) => D.add(D.week(D.today()), (i - 7) * 7)); Charts.bars('c-vol', 'page', wk.map((w, i) => i === 7 ? '今週' : D.md(w)), wk.map(w => Analytics.weekStats(w).volume), 'kg'); Charts.line('c-w', 'page', Analytics.body().w.map(b => ({ date: b.date, y: b.weight })), '#C6F135', 'kg'); }
+  if (V.view === 'body' && V.btab === 'body') { const B = Analytics.body(), S = DB.settings(); Charts.line('c-bw', 'page', B.w.map(b => ({ date: b.date, y: b.weight })), '#C6F135', 'kg', B.fat != null ? r1(Calc.weightAtFat(B.weight, B.fat, S.targetFat)) : null); Charts.line('c-bf', 'page', B.f.map(b => ({ date: b.date, y: b.fat })), '#22D3EE', '%', S.targetFat); }
+  scrollTo(0, top ? 0 : y); Wake.sync();
+}
+/* ---------- 9. 操作 ---------- */
+const mkEntry = (exId, date, excludeId, over) => { const ex = exOf(exId), n = { ...Progression.next(exId, { date, excludeId }), ...over }; return { exId, name: ex.name, part: ex.part, rest: snapRest(n.rest), why: n.why || '', target: { w: n.w, r: n.r, sets: n.sets, rest: snapRest(n.rest) }, sets: Array.from({ length: n.sets }, () => ({ w: n.w, r: n.r, done: false })) }; };
+const newDraft = (type, date) => ({ id: uid(), date, type, gym: type === 'personal' ? DB.settings().personalGym : DB.settings().selfGym, startedAt: Date.now(), entries: [], cur: 0, sel: 0, cardio: null, timer: null, memo: '', editing: false });
+const saveD = () => DB.saveDraft(DB.draft());
+const goto = (v, top = true) => { V.view = v; render(top); };
+async function freeDraft() { const d = DB.draft(); if (!d) return true; const ok = await UI.confirm('途中の記録があります', '新しく始めると、いま途中の記録は消えます。', '消して新しく始める', { danger: true, no: '途中の記録に戻る' }); if (!ok) { V.wtab = 'run'; goto('workout'); return false; } DB.saveDraft(null); return true; }
+/* 実行中の記録について自己ベストを数え直す */
+function recalcPR(d) { const best = {}; for (const e of d.entries) { const b = best[e.exId] ||= Analytics.best(e.exId, { excludeId: d.id, until: d.date }); for (const s of e.sets) { delete s.pr; if (s.done && s.r > 0) { const k = Analytics.judge(exOf(e.exId), s, b); if (k.length) s.pr = k; } } } }
+function completeSet(i) {
+  const d = DB.draft(), e = d.entries[d.cur], s = e.sets[i]; Timer.unlock();
+  if (!s.done && s.r <= 0) return UI.toast('回数を入れてください');
+  s.done = !s.done; recalcPR(d); let pr = null;
+  if (s.done) {
+    pr = s.pr || null;
+    // 重さを変えたら、まだ手をつけていない次のセットにも引きつぐ
+    for (const x of e.sets.slice(i + 1)) if (!x.done && !x.touched) x.w = s.w;
+    const nx = e.sets.findIndex(x => !x.done); if (nx >= 0) d.sel = nx; else d.sel = i;
+    if (!d.editing) { d.timer = { end: Date.now() + e.rest * 1000, total: e.rest }; Timer.ended = 0; Timer.run(); }
+  } else { d.sel = i; d.timer = null; }
+  saveD(); render();
+  if (pr) { $('#exCard')?.classList.add('glow'); UI.toast(`<b>NEW PR!</b>${esc(exName(e))} ${esc(setText(exOf(e.exId), s))}<br>${esc(pr.join('・'))}を更新`, 'pr', 3200); UI.confetti(); }
+}
+function changeSet(k, v) {
+  const d = DB.draft(), e = d.entries[d.cur], s = e.sets[d.sel]; s[k] = k === 'w' ? r2(clamp(v, 0, 999)) : Math.round(clamp(v, 0, 999)); s.touched = true;
+  if (s.done) recalcPR(d); saveD();
+  const el = $('#in-' + k); if (el) el.value = k === 'w' ? kg(s.w) : s.r; const row = $('#sv' + d.sel); if (row) row.textContent = setText(exOf(e.exId), s); const vol = $('#vol'); if (vol) vol.textContent = fmt(d.entries.reduce((a, x) => a + Calc.volume(x.sets), 0));
+}
+function stepSet(k, dir) { const d = DB.draft(), e = d.entries[d.cur], s = e.sets[d.sel]; changeSet(k, k === 'w' ? Calc.step(s.w, dir, DB.settings().step) : Calc.step(s.r, dir, exOf(e.exId)?.unit === 'sec' ? 5 : 1)); }
+function setCardio(c, k, v) { if (['min', 'incline', 'speed', 'kcal'].includes(k)) c[k] = clamp(toNum(v, 0), 0, k === 'kcal' ? 9999 : 600); else c[k] = v; if (['kind', 'min', 'incline', 'speed'].includes(k)) c.kcal = Calc.kcal(c.kind, c.min, c.incline, c.speed, Analytics.body().weight); }
+function healthSave(t) { const rows = HealthImport.parse(t), n = HealthImport.apply(rows); V.bodyEdit = null; render(); UI.toast(n ? `ヘルスケアから${n}日分を取り込みました` : 'すべて取り込みずみです', '', 3500); }
+/* ショートカットの「URLを開く」用: #health=... で開くと確認して取り込む。#以降はサーバーへ送られない */
+async function healthFromUrl() {
+  if (!location.hash.startsWith('#health=')) return; let t = ''; try { t = decodeURIComponent(location.hash.slice(8)); } catch (e) { t = ''; }
+  history.replaceState(null, '', location.pathname + location.search); const rows = HealthImport.parse(t); if (!rows.length) return UI.toast('ヘルスケアの値を読めませんでした');
+  V.view = 'body'; V.btab = 'body'; render(true); const l = rows.at(-1);
+  if (await UI.confirm('ヘルスケアの値を取り込みますか', `${rows.length}日分あります。\n最新 ${D.mdw(l.date)}　${l.weight ?? '--'}kg・${l.fat ?? '--'}%`, '取り込む')) healthSave(t);
+}
+window.addEventListener('hashchange', healthFromUrl);
+const val = id => $('#' + id).value.trim();
+
+function exForm(ex) {
+  const e = ex || { name: '', part: 'chest', equip: 'マシン', base: 20, inc: 2.5, lo: 8, hi: 12, rest: 90, sets: 3 };
+  UI.open(`${UI.head(ex ? '種目の設定' : '新しい種目')}<label class="f">種目名<input class="in" id="x-name" value="${esc(e.name)}" maxlength="40"></label><div class="grid grid-cols-2 gap-3"><label class="f">部位<select class="in" id="x-part">${PK.map(p => `<option value="${p}" ${e.part === p ? 'selected' : ''}>${PARTS[p].n}</option>`).join('')}</select></label><label class="f">器具<select class="in" id="x-equip">${['マシン', 'バーベル', 'ダンベル', 'ケーブル', '自重'].map(q => `<option ${e.equip === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label><label class="f">はじめの重さ（kg）<input class="in" id="x-base" inputmode="decimal" value="${e.base}"></label><label class="f">重さの上げ幅（kg）<input class="in" id="x-inc" inputmode="decimal" value="${e.inc}"></label><label class="f">回数の下限<input class="in" id="x-lo" inputmode="numeric" value="${e.lo}"></label><label class="f">回数の上限<input class="in" id="x-hi" inputmode="numeric" value="${e.hi}"></label><label class="f">セット数<input class="in" id="x-sets" inputmode="numeric" value="${e.sets}"></label><label class="f">休憩<select class="in" id="x-rest">${RESTS.map(r => `<option value="${r}" ${snapRest(e.rest) === r ? 'selected' : ''}>${r}秒</option>`).join('')}</select></label></div><button class="btn btn-lime" data-act="exSave" data-id="${esc(ex?.id || '')}">保存する</button>${ex ? `<button class="btn btn-coral" data-act="exDel" data-id="${esc(ex.id)}">この種目を消す</button>` : ''}`);
+}
+function noteForm(n) {
+  UI.open(`${UI.head(n.id ? '指導メモを直す' : '指導メモを追加')}<label class="f">種目<select class="in" id="n-ex">${PK.map(p => `<optgroup label="${PARTS[p].n}">${DB.all('exercises').filter(e => e.part === p).map(e => `<option value="${esc(e.id)}" ${n.exId === e.id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>`).join('')}</select></label><label class="f">種類<select class="in" id="n-kind">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${n.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="f">内容<textarea class="in" id="n-text" maxlength="600">${esc(n.text || '')}</textarea></label><div class="grid grid-cols-2 gap-3"><label class="f">教わった日<input class="in" type="date" id="n-date" value="${n.date || D.today()}"></label><label class="f">トレーナー<input class="in" id="n-tr" value="${esc(n.trainer ?? DB.settings().trainer)}"></label></div><button class="btn btn-lime" data-act="noteSave" data-id="${esc(n.id || '')}">保存する</button>${n.id ? `<button class="btn btn-coral" data-act="noteDel" data-id="${esc(n.id)}">このメモを消す</button>` : ''}`);
+}
+function importPlanCounts(o) { const c = DB.check(o); return `筋トレ ${c.sessions}件、有酸素 ${c.cardio}件、体組成 ${c.body}件、指導メモ ${c.notes}件、予定 ${c.plans}件、種目 ${c.exercises}件`; }
+
+const Act = {
+  go(el) { UI.close(); V.view = el.dataset.v; if (V.view === 'plan') V.form = null; if (V.view === 'share') V.shareText = null; if (V.view === 'workout' && DB.draft()) V.wtab = 'run'; render(true); },
+  close: () => UI.close(),
+  /* PLAN */
+  openDay(el) { V.day = el.dataset.date; V.month = V.day.slice(0, 7); V.form = null; goto('plan'); $('#proposal')?.scrollIntoView({ block: 'start' }); },
+  pickDay(el) { V.day = el.dataset.date; V.form = null; render(); },
+  month(el) { const [y, m] = V.month.split('-').map(Number); V.month = D.str(new Date(y, m - 1 + +el.dataset.n, 1, 12)).slice(0, 7); render(); },
+  pf(el) { const k = el.dataset.k; V.form[k] = k === 'type' ? el.dataset.val : +el.dataset.val; V.form.proposal = null; render(); },
+  pfocus(el) { const p = el.dataset.p, f = V.form.focus; V.form.focus = f.includes(p) ? f.filter(x => x !== p) : [...f, p]; V.form.proposal = null; render(); },
+  planSave() { V.form = clone(DB.upsert('plans', V.form)); delete V.form.sample; render(); UI.toast('予定を保存しました'); },
+  async planDel() { if (!await UI.confirm('この日の予定を消しますか', D.mdw(V.day) + ' の予定と提案メニューを消します。記録は残ります。', '予定を消す', { danger: true })) return; for (const p of DB.all('plans').filter(p => p.date === V.day)) DB.remove('plans', p.id); V.form = null; render(); },
+  async propose() {
+    const day = V.day; V.busy = true; render();
+    try { const f = { ...V.form }; delete f.sample; const pr = await AIService.propose(f); const saved = DB.upsert('plans', { ...f, proposal: pr }); if (V.day === day) V.form = clone(saved); }
+    catch (e) { UI.toast('提案を作れませんでした：' + e.message); }
+    V.busy = false; render(); if (V.view === 'plan') $('#proposal')?.scrollIntoView({ block: 'start' });
+  },
+  async useProposal(el) {
+    const p = el.dataset.date ? DB.all('plans').find(x => x.date === el.dataset.date) : V.form; if (!p?.proposal || !await freeDraft()) return;
+    const date = p.date <= D.today() ? p.date : D.today(), d = newDraft(p.type === 'personal' ? 'personal' : 'self', date);
+    d.entries = p.proposal.items.filter(i => exOf(i.exId)).map(i => mkEntry(i.exId, date, null, { w: i.w, r: i.r, sets: i.sets, rest: i.rest, why: i.why })); d.condition = p.condition;
+    if (p.proposal.cardio) d.cardio = { ...p.proposal.cardio, done: false };
+    DB.saveDraft(d); V.wtab = 'run'; goto('workout'); UI.toast(p.date > D.today() ? '今日の記録として始めます' : 'メニューをセットしました');
+  },
+  /* WORKOUT */
+  wtab(el) { V.wtab = el.dataset.k; render(true); },
+  moreSess() { V.more = true; render(); },
+  async startBlank(el) { if (!await freeDraft()) return; DB.saveDraft(newDraft(el.dataset.t, D.today())); V.wtab = 'run'; goto('workout'); Act.addEx(); },
+  addEx() { const d = DB.draft(), rec = Analytics.recovery(d.date); UI.open(`${UI.head('種目を追加')}${PK.map(p => `<div><div class="flex items-center gap-2 mb-1.5"><b class="small">${PARTS[p].n}</b>${badge(rec[p].state)}</div><div class="flex flex-wrap gap-2">${DB.all('exercises').filter(e => e.part === p).map(e => `<button class="chip ${d.entries.some(x => x.exId === e.id) ? 'on' : ''}" data-act="pickEx" data-id="${esc(e.id)}">${esc(e.name)}</button>`).join('')}</div></div>`).join('')}<button class="btn btn-line" data-act="exEdit">${ic('plus')}新しい種目を作る</button>`); },
+  pickEx(el) { const d = DB.draft(), i = d.entries.findIndex(e => e.exId === el.dataset.id); if (i >= 0) d.cur = i; else { d.entries.push(mkEntry(el.dataset.id, d.date, d.id)); d.cur = d.entries.length - 1; } d.sel = Math.max(0, d.entries[d.cur].sets.findIndex(s => !s.done)); saveD(); UI.close(); render(true); },
+  curEx(el) { const d = DB.draft(); d.cur = +el.dataset.i; d.sel = Math.max(0, d.entries[d.cur].sets.findIndex(s => !s.done)); saveD(); render(true); $('.exchip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); },
+  async rmEx() { const d = DB.draft(), e = d.entries[d.cur]; if (e.sets.some(s => s.done) && !await UI.confirm('この種目を外しますか', `${exName(e)} の入力した内容が消えます。`, '外す', { danger: true })) return; d.entries.splice(d.cur, 1); d.cur = Math.max(0, d.cur - 1); d.sel = 0; recalcPR(d); saveD(); render(); },
+  sel(el) { const d = DB.draft(); d.sel = +el.dataset.i; saveD(); render(); },
+  toggle: el => completeSet(+el.dataset.i),
+  complete: () => completeSet(DB.draft().sel),
+  step(el) { DB.saveSettings({ step: +el.dataset.v }); render(); },
+  rest(el) { const d = DB.draft(), v = +el.dataset.v, t = d.timer; d.entries[d.cur].rest = v; if (t && !Timer.ended) { t.end += (v - t.total) * 1000; t.total = v; } saveD(); render(); },
+  copyLast() { const d = DB.draft(), e = d.entries[d.cur], L = Analytics.history(e.exId, { excludeId: d.id, until: d.date }).at(-1); if (!L) return; let n = 0; e.sets.forEach((s, i) => { if (!s.done) { const p = L.sets[Math.min(i, L.sets.length - 1)]; s.w = p.w; s.r = p.r; s.touched = true; n++; } }); saveD(); render(); UI.toast(n ? `前回の値を${n}セットに入れました` : '完了していないセットがありません'); },
+  addSet() { const d = DB.draft(), e = d.entries[d.cur], l = e.sets.at(-1); e.sets.push({ w: l.w, r: l.r, done: false }); d.sel = e.sets.length - 1; saveD(); render(); },
+  async rmSet() { const d = DB.draft(), e = d.entries[d.cur]; if (e.sets.length < 2) return; if (e.sets.at(-1).done && !await UI.confirm('完了ずみのセットを消しますか', '最後のセットの記録が消えます。', '消す', { danger: true })) return; e.sets.pop(); d.sel = Math.min(d.sel, e.sets.length - 1); recalcPR(d); saveD(); render(); },
+  tAdd: () => Timer.add(30), tStop: () => Timer.stop(),
+  cardioAdd() { const d = DB.draft(), S = DB.settings(); d.cardio = { kind: 'incline', min: S.cardioMin, incline: S.cardioIncline, speed: S.cardioSpeed, done: false }; setCardio(d.cardio, 'kind', 'incline'); saveD(); render(); },
+  cardioRm() { const d = DB.draft(); d.cardio = null; saveD(); render(); },
+  cardioDone() { const d = DB.draft(); if (!d.cardio.done && !d.cardio.min) return UI.toast('時間を入れてください'); d.cardio.done = !d.cardio.done; saveD(); render(); },
+  async discard() { if (!await UI.confirm(DB.draft().editing ? '修正をやめますか' : '記録をやめますか', DB.draft().editing ? '元の記録はそのまま残ります。' : 'ここまでの入力が消えます。', 'やめて消す', { danger: true, no: '続ける' })) return; Timer.stop(); DB.saveDraft(null); render(true); },
+  finish() {
+    const d = DB.draft(), n = d.entries.reduce((a, e) => a + e.sets.filter(s => s.done).length, 0), left = d.entries.reduce((a, e) => a + e.sets.filter(s => !s.done).length, 0);
+    if (!n && !d.cardio?.done) return UI.toast('完了にしたセットか有酸素がまだありません');
+    const min = d.duration || clamp(Math.round((Date.now() - d.startedAt) / 60000), 1, 300);
+    UI.open(`${UI.head(d.editing ? '修正を保存' : 'おつかれさまでした')}<div class="grid grid-cols-2 gap-2"><div class="inset"><div class="tiny mute">総ボリューム</div><span class="num" style="font-size:34px">${fmt(d.entries.reduce((a, e) => a + Calc.volume(e.sets), 0))}</span> kg</div><div class="inset"><div class="tiny mute">完了セット</div><span class="num" style="font-size:34px">${n}</span></div></div>${left || (d.cardio && !d.cardio.done) ? `<p class="small mute">${[left ? `未完了の${left}セット` : '', d.cardio && !d.cardio.done ? '未完了の有酸素' : ''].filter(Boolean).join('と')}は記録しません。</p>` : ''}<label class="f">かかった時間（分）<input class="in" id="f-min" inputmode="numeric" value="${min}"></label><label class="f">メモ<textarea class="in" id="f-memo" maxlength="600">${esc(d.memo)}</textarea></label><button class="btn btn-lime btn-big" data-act="finishSave">記録を保存する</button>`);
+  },
+  finishSave() {
+    const d = DB.draft(), old = DB.get('sessions', d.id), dur = clamp(Math.round(toNum(val('f-min'), 0)), 0, 600), memo = val('f-memo');
+    const entries = d.entries.map(e => { const { why, rest, ...o } = e; return { ...o, rest, sets: e.sets.filter(s => s.done).map(({ pr, touched, ...s }) => s) }; }).filter(e => e.sets.length);
+    if (entries.length) { const rec = { ...(old || {}), id: d.id, date: d.date, type: d.type, gym: d.gym, startedAt: d.startedAt, duration: dur, memo, condition: d.condition, entries }; delete rec.sample; DB.upsert('sessions', rec); } else if (old) DB.remove('sessions', d.id);
+    const oc = DB.all('cardio').find(c => c.sessionId === d.id);
+    if (d.cardio?.done) { const { done, ...c } = d.cardio, rec = { memo: '', ...(oc || {}), ...c, id: oc?.id, date: d.date, sessionId: entries.length ? d.id : null }; delete rec.sample; DB.upsert('cardio', rec); } else if (oc && d.editing) DB.remove('cardio', oc.id);
+    DB.saveDraft(null); Timer.ended = 0; clearInterval(Timer.id); render(true);
+    if (entries.length) Act.sess({ dataset: { id: d.id } }); else { UI.close(); UI.toast('記録を保存しました'); }
+  },
+  sess(el) {
+    const s = DB.get('sessions', el.dataset.id); if (!s) return; const P = Analytics.prs().filter(p => p.sessionId === s.id), cs = DB.all('cardio').filter(c => c.sessionId === s.id);
+    UI.open(`${UI.head(`${D.mdw(s.date)} ${esc(s.gym)}`, `${s.duration ? s.duration + '分・' : ''}総ボリューム ${fmt(Analytics.sessionVolume(s))}kg`)}${P.length ? `<div class="inset" style="background:rgba(198,241,53,.1)"><b style="color:var(--lime)">NEW PR ${P.length}件</b><div class="small">${P.map(p => `${esc(p.name)}（${p.kinds.join('・')}）`).join('、')}</div></div>` : ''}<div class="rows">${s.entries.map(e => { const n = Progression.next(e.exId); return `<div class="py-3"><b>${esc(exName(e))}</b><div class="small">${esc(groupSets(exOf(e.exId), e.sets.filter(x => x.done)))}</div>${n ? `<div class="tiny mute">次回目標 <span class="num text-base" style="color:var(--cyan)">${esc(setText(exOf(e.exId), n))}</span></div>` : ''}</div>`; }).join('')}${cs.map(c => `<div class="py-3 small">${esc(cardioLine(c))}</div>`).join('')}</div>${s.memo ? `<p class="small mute wrap-any">${esc(s.memo)}</p>` : ''}<button class="btn btn-lime" data-act="shareSess" data-id="${esc(s.id)}">${ic('share-2')}報告の文章を作る</button><div class="grid grid-cols-2 gap-2"><button class="btn" data-act="sessEdit" data-id="${esc(s.id)}">${ic('pencil')}直す</button><button class="btn btn-coral" data-act="sessDel" data-id="${esc(s.id)}">${ic('trash-2')}消す</button></div>`);
+  },
+  shareSess(el) { UI.close(); V.shareId = 's:' + el.dataset.id; V.shareText = null; goto('share'); },
+  async sessEdit(el) { UI.close(); if (!await freeDraft()) return; const s = clone(DB.get('sessions', el.dataset.id)), c = DB.all('cardio').find(x => x.sessionId === s.id); const d = { ...newDraft(s.type, s.date), id: s.id, gym: s.gym, startedAt: s.startedAt, duration: s.duration, memo: s.memo || '', condition: s.condition, editing: true, entries: s.entries.map(e => ({ ...e, rest: snapRest(e.rest || e.target?.rest || exOf(e.exId)?.rest || 90) })), cardio: c ? { kind: c.kind, min: c.min, incline: c.incline, speed: c.speed, kcal: c.kcal, done: true } : null }; recalcPR(d); DB.saveDraft(d); V.wtab = 'run'; goto('workout'); },
+  async sessDel(el) { if (!await UI.confirm('この記録を消しますか', '筋トレの記録と、一緒に記録した有酸素を消します。元に戻せません。', '消す', { danger: true })) return; for (const c of DB.all('cardio').filter(c => c.sessionId === el.dataset.id)) DB.remove('cardio', c.id); DB.remove('sessions', el.dataset.id); UI.close(); render(); },
+  exHist(el) {
+    const ex = exOf(el.dataset.id); if (!ex) return; const H = Analytics.history(ex.id), n = Progression.next(ex.id), b = Analytics.best(ex.id), notes = DB.all('notes').filter(x => x.exId === ex.id), bw = !b.e1;
+    UI.open(`${UI.head(esc(ex.name), `${PARTS[ex.part].n}・${esc(ex.equip || '')}`)}<div class="inset" style="background:rgba(34,211,238,.09)"><div class="tiny mute">次回の目標</div><div class="num" style="font-size:32px;color:var(--cyan)">${esc(setText(ex, n))}<span class="text-base mute"> × ${n.sets}セット</span></div><div class="small mute mt-1">${esc(n.why)}</div></div>
+    ${H.length ? `<div class="grid grid-cols-2 gap-2"><div class="inset"><div class="tiny mute">${bw ? '最高記録' : '最高重量'}</div><span class="num text-3xl">${bw ? b.r : kg(b.w)}</span> <span class="small mute">${bw ? (ex.unit === 'sec' ? '秒' : '回') : 'kg'}</span></div><div class="inset"><div class="tiny mute">推定1RM</div><span class="num text-3xl">${b.e1 ? r1(b.e1).toFixed(1) : '--'}</span> <span class="small mute">kg</span></div></div><div><b class="small">${bw ? '記録' : '推定1RM'}の推移</b><div class="chart mt-2" style="height:180px"><canvas id="c-ex" role="img" aria-label="推移のグラフ"></canvas></div></div><div class="rows">${[...H].reverse().slice(0, 20).map(h => `<div class="flex justify-between gap-3 py-2 small"><span class="mute whitespace-nowrap">${D.md(h.date)} ${h.type === 'personal' ? 'BEY' : '自主'}</span><span class="text-right">${esc(groupSets(ex, h.sets))}${h.e1 ? `<span class="block tiny mute">推定1RM ${r1(h.e1).toFixed(1)}kg</span>` : ''}</span></div>`).join('')}</div>` : '<p class="small mute">まだ記録がありません。</p>'}
+    ${notes.length ? `<div class="pin"><b class="small" style="color:var(--lime)">指導メモ</b>${notes.map(x => `<p class="small wrap-any">${KINDS[x.kind]}：${esc(x.text)}</p>`).join('')}</div>` : ''}<div class="grid grid-cols-2 gap-2"><button class="btn" data-act="noteNew" data-ex="${esc(ex.id)}">${ic('notebook-pen')}メモを追加</button><button class="btn" data-act="exEdit" data-id="${esc(ex.id)}">${ic('sliders-horizontal')}種目の設定</button></div>`, () => { if (H.length) Charts.line('c-ex', 'dlg', H.map(h => ({ date: h.date, y: bw ? Math.max(...h.sets.map(s => s.r)) : r1(h.e1) })), '#22D3EE', bw ? (ex.unit === 'sec' ? '秒' : '回') : 'kg'); });
+  },
+  exEdit: el => exForm(el?.dataset.id ? exOf(el.dataset.id) : null),
+  exSave(el) {
+    const old = el.dataset.id ? exOf(el.dataset.id) : null, name = val('x-name'); if (!name) return UI.toast('種目名を入れてください');
+    if (DB.all('exercises').some(e => e.name === name && e.id !== old?.id)) return UI.toast('同じ名前の種目があります');
+    const lo = clamp(Math.round(toNum(val('x-lo'), 8)), 1, 300), equip = val('x-equip');
+    const r = DB.upsert('exercises', { sub: [], compound: false, unit: 'rep', ...(old || {}), name, part: val('x-part'), equip, bw: equip === '自重', base: clamp(toNum(val('x-base'), 0), 0, 500), inc: clamp(toNum(val('x-inc'), 2.5), 0, 50), lo, hi: Math.max(lo, clamp(Math.round(toNum(val('x-hi'), 12)), 1, 300)), sets: clamp(Math.round(toNum(val('x-sets'), 3)), 1, 10), rest: +val('x-rest') });
+    UI.close(); if (!old && DB.draft() && V.view === 'workout' && V.wtab === 'run') Act.pickEx({ dataset: { id: r.id } }); else render(); UI.toast('種目を保存しました');
+  },
+  async exDel(el) { const id = el.dataset.id, n = Analytics.history(id).length; if (DB.draft()?.entries.some(e => e.exId === id)) return UI.toast('実行中の種目は消せません'); if (!await UI.confirm('この種目を消しますか', n ? `過去${n}回の記録と指導メモは残りますが、部位の集計と目標の提案には使われなくなります。` : '種目の一覧から消します。', '消す', { danger: true })) return; DB.remove('exercises', id); UI.close(); render(); },
+  noteNew: el => noteForm({ exId: el.dataset.ex, kind: 'form' }),
+  noteEdit: el => noteForm(DB.get('notes', el.dataset.id)),
+  noteSave(el) { const text = val('n-text'); if (!text) return UI.toast('内容を入れてください'); const old = el.dataset.id ? DB.get('notes', el.dataset.id) : null, date = val('n-date'), rec = { done: false, ...(old || {}), id: old?.id, exId: val('n-ex'), kind: val('n-kind'), text, date: D.ok(date) ? date : D.today(), trainer: val('n-tr') }; delete rec.sample; DB.upsert('notes', rec); UI.close(); render(); UI.toast('指導メモを保存しました'); },
+  async noteDel(el) { if (!await UI.confirm('このメモを消しますか', '元に戻せません。', '消す', { danger: true })) return; DB.remove('notes', el.dataset.id); UI.close(); render(); },
+  hwDone(el) { const n = DB.get('notes', el.dataset.id); DB.upsert('notes', { ...n, done: !n.done }); render(); UI.toast(n.done ? '宿題を未完了に戻しました' : '宿題を完了にしました'); },
+  /* BODY */
+  btab(el) { V.btab = el.dataset.k; V.cardioEdit = null; V.bodyEdit = null; render(true); },
+  async bodySave() {
+    const date = val('b-date'), w = toNum(val('b-weight')), f = toNum(val('b-fat')), sl = toNum(val('b-sleep'));
+    if (!D.ok(date)) return UI.toast('日付を入れてください'); if (w === null && f === null) return UI.toast('体重か体脂肪率を入れてください');
+    if (w !== null && (w < 20 || w > 300)) return UI.toast('体重は20〜300kgで入れてください'); if (f !== null && (f < 2 || f > 70)) return UI.toast('体脂肪率は2〜70%で入れてください');
+    const same = DB.all('body').find(b => b.date === date && b.id !== V.bodyEdit?.id);
+    if (same) { if (!await UI.confirm('この日の記録があります', `${D.mdw(date)} の記録を、いま入力した内容に置きかえますか。`, '置きかえる')) return; }
+    const rec = { ...(V.bodyEdit || same || {}), date, weight: w, fat: f, sleep: sl, memo: val('b-memo') }; delete rec.sample; delete rec.hk; if (same && V.bodyEdit) DB.remove('body', same.id); DB.upsert('body', rec); V.bodyEdit = null; render(true); UI.toast('記録しました');
+  },
+  async healthPaste() {
+    let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { t = ''; }
+    if (HealthImport.parse(t).length) return healthSave(t);
+    UI.open(`${UI.head('ヘルスケアの値を取り込む')}<p class="small mute">コピーされた値を読めませんでした。ショートカットを実行してから、下の欄に貼り付けてください。</p><label class="f">貼り付ける欄<textarea class="in" id="h-text" rows="6" placeholder="W,2026-12-31 07:10,60.5"></textarea></label><button class="btn btn-lime" data-act="healthText">取り込む</button>`);
+  },
+  healthText() { const t = $('#h-text').value; if (!HealthImport.parse(t).length) return UI.toast('体重・体脂肪率の行が見つかりません'); UI.close(); healthSave(t); },
+  healthHelp() {
+    const li = a => `<ol class="small grid gap-2" style="padding-left:1.4em;list-style:decimal;margin:0">${a.map(s => `<li>${s}</li>`).join('')}</ol>`;
+    UI.open(`${UI.head('はじめての準備', '最初の1回だけ、iPhoneで行います')}${li(['「ショートカット」アプリを開き、右上の＋を押す', '「ヘルスケアサンプルを検索」を追加。種類を「体重」、並べ替えを「開始日」の新しい順、制限を30項目にする', '「各項目を繰り返す」を追加し、その中に「テキスト」を入れる', 'テキストに <b>W,開始日,値</b> と書く。「開始日」と「値」は「繰り返し項目」の変数を入れ、開始日の形式はカスタムで <b>yyyy-MM-dd HH:mm</b> にする', '2〜4をもう一度作る。種類は「体脂肪率」、先頭の文字は <b>F</b> にする', '最後に「テキスト」を追加し、2つの「繰り返しの結果」を改行で並べる', '「クリップボードにコピー」を追加し、名前を「REFORGEへ」にして保存する'])}<div class="inset small"><b>毎回の使い方</b><br>「REFORGEへ」を実行してからこのアプリを開き、「ヘルスケアの値を取り込む」を押します。初めて実行するときは、ヘルスケアの読み取りを許可してください。</div><p class="tiny mute">体組成計のアプリがヘルスケアに書き込む設定になっている必要があります。メニューの名前はiOSの版で少し違うことがあります。</p>`);
+  },
+  bodyEdit(el) { V.bodyEdit = clone(DB.get('body', el.dataset.id)); render(); $('#bodyForm').scrollIntoView({ block: 'center' }); },
+  bodyCancel() { V.bodyEdit = null; render(); },
+  cardioSave() { const c = V.cardioEdit; if (!D.ok(c.date) || !c.min) return UI.toast('日付と時間を入れてください'); const rec = { ...c }; delete rec.sample; DB.upsert('cardio', rec); V.cardioEdit = null; render(true); UI.toast('有酸素を記録しました'); },
+  cardioEdit(el) { V.cardioEdit = clone(DB.get('cardio', el.dataset.id)); render(true); },
+  cardioCancel() { V.cardioEdit = null; render(); },
+  async del(el) { if (!await UI.confirm('この記録を消しますか', '元に戻せません。', '消す', { danger: true })) return; DB.remove(el.dataset.c, el.dataset.id); V.bodyEdit = V.cardioEdit = null; render(); },
+  /* SHARE */
+  shareBody() { V.shareBody = !V.shareBody; V.shareText = null; render(); },
+  async shareCopy() { UI.toast(await UI.copy($('#shareText').value) ? 'コピーしました' : 'コピーできませんでした。文章を長押しして選んでください'); },
+  async shareSend() { try { await navigator.share({ text: $('#shareText').value }); } catch (e) { if (e.name !== 'AbortError') UI.toast('送れませんでした。コピーをお使いください'); } },
+  exportJson() { UI.download(`reforge-backup-${D.today()}.json`, JSON.stringify(DB.exportAll(), null, 1), 'application/json'); UI.toast('バックアップを書き出しました'); },
+  csv(el) { UI.download(`reforge-${el.dataset.k}-${D.today()}.csv`, csvText(el.dataset.k), 'text/csv;charset=utf-8'); UI.toast('CSVを書き出しました'); },
+  async undoImport() { const b = await DB.lastBackup(); if (!b) return UI.toast('戻せる状態がありません'); if (!await UI.confirm('直前の状態に戻しますか', `${new Date(b.exportedAt).toLocaleString('ja-JP')} の状態に戻します。\n${importPlanCounts(b)}`, 'この状態に戻す', { danger: true })) return; DB.importAll(b, 'replace'); resetView(); render(true); UI.toast('戻しました'); },
+  /* 設定 */
+  aiMode(el) { DB.saveSettings({ aiMode: el.dataset.k }); render(); },
+  swSet(el, k) { DB.saveSettings({ [k]: !DB.settings()[k] }); render(); },
+  async testProxy() { V.busy = true; render(); let m; try { await AIService.callProxy(DB.settings().proxyUrl, { action: 'ping' }); m = '接続できました'; } catch (e) { m = '接続できません：' + e.message; } V.busy = false; render(); UI.toast(m, '', 4000); },
+  async sampleClear() { if (!DB.hasSample()) return UI.toast('サンプルの記録はありません'); if (!await UI.confirm('サンプルの記録を消しますか', '自分で入れた記録と設定は残ります。指導メモの例も消えます。', 'サンプルを消す')) return; DB.clearSample(); resetView(); const first = ['height', 'startWeight', 'startFat', 'targetFat'].every(k => DB.settings()[k] === DEFAULT_SETTINGS[k]); if (first) goto('settings'); else render(true); UI.toast(first ? 'サンプルを消しました。次は身長や目標を自分の値に直してください' : 'サンプルを消しました', '', 4000); },
+  async sampleLoad() { if (!await UI.confirm('サンプルデータを入れ直しますか', 'いまの記録・予定・指導メモ・追加した種目がすべてサンプルに置きかわります。設定は残ります。', '置きかえる', { danger: true })) return; DB.backup(); DB.load(sampleData()); resetView(); goto('home'); UI.toast('サンプルデータを入れました'); },
+  async wipe() { if (!await UI.confirm('記録をすべて消しますか', '筋トレ、有酸素、体組成、予定、指導メモを消します。設定と種目の一覧は残ります。', 'すべて消す', { danger: true })) return; DB.clearRecords(); resetView(); goto('home'); UI.toast('記録を消しました'); },
+  async selfTest() { const R = await selfTest(); $('#testOut').innerHTML = `<b style="color:${R.every(x => x[1]) ? 'var(--lime)' : 'var(--coral)'}">${R.filter(x => x[1]).length} / ${R.length} 項目が正常</b>${R.filter(x => !x[1]).map(x => `<div>${esc(x[0])}：異常</div>`).join('')}`; }
+};
+function resetView() { V.form = null; V.shareId = null; V.shareText = null; V.bodyEdit = V.cardioEdit = null; V.more = false; clearInterval(Timer.id); Timer.ended = 0; }
+const Chg = {
+  pf(el) { V.form[el.dataset.k] = el.value; },
+  draftDate(el) { const d = DB.draft(); if (!D.ok(el.value) || el.value > D.today()) return render(); d.date = el.value; recalcPR(d); saveD(); render(); },
+  setVal(el) { const s = DB.draft().entries[DB.draft().cur].sets[DB.draft().sel]; changeSet(el.dataset.k, toNum(el.value, s[el.dataset.k])); },
+  dcar(el) { const d = DB.draft(); setCardio(d.cardio, el.dataset.k, el.value); saveD(); render(); },
+  ccar(el) { setCardio(V.cardioEdit, el.dataset.k, el.value); if (el.dataset.k !== 'memo') render(); },
+  shareSel(el) { V.shareId = el.value; V.shareText = null; render(); },
+  shareText(el) { V.shareText = el.value; },
+  set(el) {
+    const k = el.dataset.k; let v = el.value.trim();
+    if (el.dataset.t === 'num') { v = toNum(v); if (v === null && k !== 'currentFat') { render(); return UI.toast('数字を入れてください'); } if (v !== null) { const lim = { height: [100, 230], targetFat: [3, 50], startFat: [3, 70], currentFat: [3, 70], startWeight: [20, 300], currentWeight: [20, 300], cardioIncline: [0, 40], cardioSpeed: [0, 25], cardioMin: [5, 180], weekStrength: [0, 14], weekCardio: [0, 2000] }[k] || [0, 9999]; v = clamp(v, ...lim); } }
+    DB.saveSettings({ [k]: v }); el.value = v ?? ''; UI.toast('保存しました', '', 1200);
+  },
+  async importJson(el) {
+    const f = el.files[0]; el.value = ''; if (!f) return; let o, n;
+    try { o = JSON.parse(await f.text()); n = importPlanCounts(o); } catch (e) { return UI.toast(e instanceof SyntaxError ? '読み込めないファイルです' : e.message, '', 4000); }
+    const how = await UI.confirm('バックアップを読み込みますか', `ファイルの中身：\n${n}\n\n「足し合わせる」は、いまの記録を残したまま追加します。\n「入れ替える」は、いまの記録と設定をファイルの内容にします。`, '足し合わせる', { alt: '入れ替える' });
+    if (!how) return;
+    if (how === 'alt' && !await UI.confirm('本当に入れ替えますか', 'いまの記録と設定は消えて、ファイルの内容になります。', '入れ替える', { danger: true })) return;
+    try { DB.importAll(o, how === 'alt' ? 'replace' : 'merge'); resetView(); render(true); UI.toast('読み込みました'); } catch (e) { UI.toast('読み込めませんでした：' + e.message, '', 4000); }
+  }
+};
+
+/* 計算・保存の自己点検（本物の記録には触れない） */
+async function selfTest() {
+  const R = [], t = (n, ok) => R.push([n, !!ok]);
+  t('推定1RM 60kg×10回=80', Math.abs(Calc.e1rm(60, 10) - 80) < 1e-9); t('推定1RM 1回は重量のまま', Calc.e1rm(100, 1) === 100); t('推定1RM 0回は0', Calc.e1rm(50, 0) === 0);
+  t('重量 −で0未満にならない', Calc.step(1, -1, 2.5) === 0); let w = 0; for (let i = 0; i < 40; i++) w = Calc.step(w, 1, 2.5); t('重量 2.5kg×40回=100', w === 100); t('重量 22.5+1=23.5', Calc.step(22.5, 1, 1) === 23.5);
+  t('ボリュームは完了分だけ', Calc.volume([{ w: 50, r: 10, done: true }, { w: 50, r: 10, done: false }]) === 500);
+  t('進捗 30→25→20 は50%', Math.abs(Calc.progress(30, 25, 20) - .5) < 1e-9); t('開始時の除脂肪量', r1(Calc.lean(80, 25)) === 60); t('差分の表示', signed(r1(18 - 23.2)) === '−5.2' && signed(r1(63.1 - 68)) === '−4.9');
+  t('傾斜歩行40分のkcal', Calc.kcal('incline', 40, 10, 5, 60) === 322);
+  const pg = (sets, target) => Progression.result({ sets: sets.map(([w, r]) => ({ w, r })), target, w: Math.max(...sets.map(s => s[0])) });
+  t('目標より重く挙げたら達成', pg([[27.5, 10], [27.5, 11], [27.5, 11]], { w: 25, r: 11, sets: 3 }).cleared); t('1セットでも足りなければ未達', !pg([[25, 11], [25, 11], [25, 9]], { w: 25, r: 11, sets: 3 }).cleared);
+  t('日付またぎ', D.add('2026-12-31', 1) === '2027-01-01' && D.diff('2026-12-31', '2027-01-03') === 3);
+  const hp = HealthImport.parse('W,2026-01-02 07:00,60.5 kg\nW,2026-01-02 21:00,61.1\nF,2026/1/2 07:00,0.232\nF,2026-01-03,23.9%\nごみ\nW,2026-13-40,60'); t('ヘルスケアの読み取り', hp.length === 2 && hp[0].weight === 61.1 && hp[0].fat === 23.2 && hp[1].weight === null && hp[1].fat === 23.9);
+  const box = {}, mk = async () => { const s = createStorage(); await s.init({ async read(k) { return k in box ? JSON.parse(box[k]) : null; }, write(k, v) { box[k] = JSON.stringify(v); }, remove(k) { delete box[k]; } }); return s; };
+  const a = await mk(); a.load(sampleData()); a.upsert('notes', { id: 'n1', exId: 'row', kind: 'cue', text: '日本語"改行\n<b>', date: '2026-01-02', extra: 'のこる' }); const j = JSON.parse(JSON.stringify(a.exportAll()));
+  const same = () => COLS.every(c => JSON.stringify([...a.all(c)].sort((x, y) => x.id < y.id ? -1 : 1)) === JSON.stringify([...j.data[c]].sort((x, y) => x.id < y.id ? -1 : 1)));
+  a.clearRecords(); t('全消去で記録が空', a.all('sessions').length === 0 && a.all('exercises').length > 0); a.importAll(j, 'replace'); t('書き出し→入れ替えで完全一致', same());
+  a.upsert('notes', { id: 'n2', exId: 'row', kind: 'form', text: 'あとで追加', date: '2026-02-02' }); a.importAll(j, 'merge'); t('足し合わせで既存メモが残る', !!a.get('notes', 'n2') && a.get('notes', 'n1').extra === 'のこる' && a.all('sessions').length === j.data.sessions.length);
+  a.upsert('body', { id: 'hb', date: '2026-01-02', weight: 60, fat: null, memo: '手入力' }); const h1 = HealthImport.apply(hp, a), hb = a.get('body', 'hb'); t('取り込みは手入力を守り空欄だけ埋める', h1 === 2 && hb.weight === 60 && hb.fat === 23.2 && hb.memo === '手入力' && HealthImport.apply(hp, a) === 0);
+  const b = await mk(); t('保存先から読み直して一致', b.all('notes').length === a.all('notes').length && b.all('sessions').length === a.all('sessions').length); let bad = false; try { a.importAll({ app: 'x' }, 'replace'); } catch (e) { bad = true; } t('別のファイルは拒否', bad);
+  return R;
+}
+
+/* 押しっぱなしで連続して増減 */
+let hold = null, held = false;
+const endHold = () => { if (hold) { clearTimeout(hold.t); clearInterval(hold.i); hold = null; } };
+document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-hold]'); if (!b || e.button) return; endHold(); held = false; const h = hold = {}; h.t = setTimeout(() => { held = true; h.i = setInterval(() => { if (!b.isConnected) return endHold(); stepSet(b.dataset.hold, +b.dataset.d); }, 110); }, 420); });
+for (const n of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(n, endHold);
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  const h = e.target.closest('[data-hold]'); if (h) { if (!held) stepSet(h.dataset.hold, +h.dataset.d); held = false; return; }
+  const el = e.target.closest('[data-act]'); if (!el) return; const [a, arg] = el.dataset.act.split(':'); Act[a](el, arg);
+});
+document.addEventListener('change', e => { const el = e.target.closest('[data-chg]'); if (el) Chg[el.dataset.chg](el); });
+document.addEventListener('focusin', e => { if (e.target.matches('.big input')) e.target.select(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input.in,.big input')) e.target.blur(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('label.btn')) { e.preventDefault(); e.target.click(); } });
+$('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) UI.close(); } });
+document.addEventListener('visibilitychange', () => { Wake.sync(); if (document.visibilityState === 'visible') { Timer.tick(); if (V.lastDay !== D.today()) { V.lastDay = D.today(); if (!$('dialog[open]')) render(); } } });
+/* 別のタブで更新されたら読み直す（古い内容での上書きを防ぐ） */
+window.addEventListener('storage', e => { if (e.key === null || (e.key.startsWith('reforge:') && e.key !== 'reforge:autobackup')) { clearTimeout(V.sync); V.sync = setTimeout(async () => { await DB.init(LocalAdapter); V.form = null; render(); }, 150); } });
+
+/* ---------- 10. 起動 ---------- */
+(async () => {
+  const fresh = await DB.init(LocalAdapter, e => UI.toast(/quota/i.test(e.name + e.message) ? '保存できませんでした。端末の空き容量を確認してください' : '保存の問題：' + e.message, '', 6000));
+  if (fresh) DB.load(sampleData());
+  V.lastDay = D.today(); if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+  if (DB.draft()?.timer) Timer.run();
+  render(true); healthFromUrl();
+})();
+</script>
+</body>
+</html>
